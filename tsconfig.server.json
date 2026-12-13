@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["netlify/server", "packages/db/src", "vitest.config.ts", "tests"]
+}

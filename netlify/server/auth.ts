@@ -1,0 +1,18 @@
+import { drizzleAdapter } from "@better-auth/drizzle-adapter"
+import { authSchema, db } from "@the-daily/db"
+import { betterAuth } from "better-auth"
+
+export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
+  database: drizzleAdapter(db, {
+    provider: "pg",
+    schema: authSchema,
+  }),
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+    },
+  },
+})

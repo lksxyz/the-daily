@@ -1,0 +1,23 @@
+[build]
+  command = "pnpm --filter @the-daily/web build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[dev]
+  command = "pnpm --filter @the-daily/web dev"
+  framework = "#custom"
+  port = 8888
+  targetPort = 5173
+  autoLaunch = false
+
+[[redirects]]
+  from = "/app"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/app/*"
+  to = "/index.html"
+  status = 200
