@@ -7,9 +7,9 @@ import {
   itemKindSchema,
   parseIcs,
   updateItemSchema,
-} from "../../packages/shared/src/index"
+} from "../../packages/shared/src/index.ts"
 
-import { auth } from "./auth"
+import { auth } from "./auth.ts"
 import {
   createItem,
   deleteItem,
@@ -20,7 +20,7 @@ import {
   setCheckin,
   toCalendarEvent,
   updateItem,
-} from "./items"
+} from "./items.ts"
 
 const AUTH_PATH = "/api/auth"
 const ITEM_ID = "([A-Za-z0-9_-]+)"

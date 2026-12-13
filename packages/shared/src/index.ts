@@ -1,2 +1,2 @@
-export * from "./ics"
-export * from "./items"
+export * from "./ics.ts"
+export * from "./items.ts"

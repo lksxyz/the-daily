@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { buildIcs, googleCalendarUrl, parseIcs } from "./ics"
-import { createItemSchema } from "./items"
+import { buildIcs, googleCalendarUrl, parseIcs } from "./ics.ts"
+import { createItemSchema } from "./items.ts"
 
 const sample = [
   "BEGIN:VCALENDAR",
