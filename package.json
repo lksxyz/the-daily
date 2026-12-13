@@ -13,12 +13,15 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.30",
+    "@neondatabase/serverless": "^1.2.2",
+    "@netlify/database": "^2.0.4",
     "@netlify/server": "0.2.1",
     "@the-daily/db": "workspace:*",
     "@the-daily/shared": "workspace:*",
     "better-auth": "1.7.30",
     "drizzle-orm": "1.0.0-beta.22",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@netlify/database-dev": "1.0.2",
