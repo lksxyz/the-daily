@@ -9,7 +9,7 @@ export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     const { data } = await authClient.getSession()
 
-    if (data) {
+    if (data?.user) {
       throw redirect({ to: "/app" })
     }
   },

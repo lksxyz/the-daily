@@ -13,7 +13,7 @@ export const Route = createFileRoute("/app")({
   beforeLoad: async () => {
     const { data } = await authClient.getSession()
 
-    if (!data) {
+    if (!data?.user) {
       throw redirect({ to: "/" })
     }
 
@@ -23,7 +23,8 @@ export const Route = createFileRoute("/app")({
 })
 
 function AppLayout() {
-  const { session } = Route.useRouteContext()
+  const { data } = authClient.useSession()
+  const user = data?.user
   const navigate = useNavigate()
 
   async function signOut() {
@@ -50,9 +51,7 @@ function AppLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden text-sm text-muted-foreground sm:inline">
-              {session.user.email}
-            </span>
+            <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
             <Button variant="ghost" size="sm" onClick={signOut}>
               Sign out
             </Button>
