@@ -7,7 +7,7 @@ import {
   itemKindSchema,
   parseIcs,
   updateItemSchema,
-} from "@the-daily/shared"
+} from "../../packages/shared/src/index"
 
 import { auth } from "./auth"
 import {

@@ -1,5 +1,5 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter"
-import { authSchema, db } from "@the-daily/db"
+import { authSchema, db } from "../../packages/db/src/index"
 import { betterAuth } from "better-auth"
 
 export const auth = betterAuth({

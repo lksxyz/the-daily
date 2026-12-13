@@ -6,7 +6,7 @@ import type {
 } from "@the-daily/shared"
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
 
-import { db, habitCheckins, items } from "@the-daily/db"
+import { db, habitCheckins, items } from "../../packages/db/src/index"
 
 export type ItemRecord = typeof items.$inferSelect
 export type ItemWithCheckins = ItemRecord & { checkins?: string[] }
