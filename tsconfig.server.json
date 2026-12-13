@@ -3,5 +3,11 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["netlify/server", "packages/db/src", "vitest.config.ts", "tests"]
+  "include": [
+    "netlify/server",
+    "packages/db/src",
+    "packages/shared/src",
+    "vitest.config.ts",
+    "tests"
+  ]
 }

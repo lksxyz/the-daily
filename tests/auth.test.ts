@@ -11,12 +11,14 @@ const migrations = fileURLToPath(new URL("../netlify/database/migrations", impor
 let database: NetlifyDB
 let client: Client
 let handler: typeof serverHandler
+let closePool: (() => Promise<void>) | undefined
 
 beforeAll(async () => {
   database = new NetlifyDB()
   const connectionString = await database.start()
 
   process.env.NETLIFY_DB_URL = connectionString
+  process.env.NETLIFY_DB_DRIVER = "server"
   process.env.BETTER_AUTH_SECRET = "test-secret-test-secret-test-secret"
   process.env.BETTER_AUTH_URL = "http://localhost:8888"
   process.env.GOOGLE_CLIENT_ID = "test-client-id"
@@ -28,10 +30,20 @@ beforeAll(async () => {
   await client.connect()
 
   // Env vars must exist before the db client module is evaluated.
+  const { db } = await import("@the-daily/db")
   handler = (await import("../netlify/server/index")).default
+
+  const pool = db.$client as { end?: () => Promise<void> }
+
+  if (typeof pool.end === "function") {
+    closePool = async () => {
+      await pool.end?.()
+    }
+  }
 }, 120_000)
 
 afterAll(async () => {
+  await closePool?.()
   await client?.end()
   await database?.stop()
 })

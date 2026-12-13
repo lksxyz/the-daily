@@ -1,8 +1,13 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { authClient } from "@/lib/auth-client"
+
+const links = [
+  { to: "/app/tasks", label: "Tasks" },
+  { to: "/app/habits", label: "Habits" },
+  { to: "/app/events", label: "Events" },
+] as const
 
 export const Route = createFileRoute("/app")({
   beforeLoad: async () => {
@@ -14,10 +19,10 @@ export const Route = createFileRoute("/app")({
 
     return { session: data }
   },
-  component: AppPage,
+  component: AppLayout,
 })
 
-function AppPage() {
+function AppLayout() {
   const { session } = Route.useRouteContext()
   const navigate = useNavigate()
 
@@ -27,19 +32,36 @@ function AppPage() {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Signed in</CardTitle>
-          <CardDescription>{session.user.email}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">{session.user.name}</p>
-          <Button variant="outline" onClick={signOut}>
-            Sign out
-          </Button>
-        </CardContent>
-      </Card>
-    </main>
+    <div className="min-h-svh">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-3">
+          <Link to="/app/tasks" className="font-heading text-lg font-semibold">
+            The Daily
+          </Link>
+          <nav className="flex items-center gap-1">
+            {links.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-secondary-foreground"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden text-sm text-muted-foreground sm:inline">
+              {session.user.email}
+            </span>
+            <Button variant="ghost" size="sm" onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-6 py-8">
+        <Outlet />
+      </main>
+    </div>
   )
 }
