@@ -1,13 +1,4 @@
-import {
-  pgTable,
-  text,
-  timestamp,
-  boolean,
-  index,
-  uniqueIndex,
-  date,
-  pgEnum,
-} from "drizzle-orm/pg-core"
+import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core"
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -79,48 +70,4 @@ export const verification = pgTable(
       .notNull(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)]
-)
-
-export const itemKind = pgEnum("item_kind", ["task", "habit", "event"])
-
-export const items = pgTable(
-  "items",
-  {
-    id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    kind: itemKind("kind").notNull(),
-    title: text("title").notNull(),
-    notes: text("notes"),
-    completed: boolean("completed").default(false).notNull(),
-    dueAt: timestamp("due_at"),
-    startAt: timestamp("start_at"),
-    endAt: timestamp("end_at"),
-    location: text("location"),
-    allDay: boolean("all_day").default(false).notNull(),
-    icsUid: text("ics_uid"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .$onUpdate(() => /* @__PURE__ */ new Date())
-      .notNull(),
-  },
-  (table) => [
-    index("items_user_kind_idx").on(table.userId, table.kind),
-    uniqueIndex("items_user_ics_uid_idx").on(table.userId, table.icsUid),
-  ]
-)
-
-export const habitCheckins = pgTable(
-  "habit_checkins",
-  {
-    id: text("id").primaryKey(),
-    itemId: text("item_id")
-      .notNull()
-      .references(() => items.id, { onDelete: "cascade" }),
-    day: date("day", { mode: "string" }).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [uniqueIndex("habit_checkins_item_day_idx").on(table.itemId, table.day)]
 )

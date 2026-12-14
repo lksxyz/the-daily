@@ -12,12 +12,3 @@
   targetPort = 5173
   autoLaunch = false
 
-[[redirects]]
-  from = "/app"
-  to = "/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/app/*"
-  to = "/index.html"
-  status = 200

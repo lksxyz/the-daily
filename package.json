@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.server.json && pnpm --filter @the-daily/web typecheck",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:apply": "netlify database migrations apply --filter @the-daily/web",
+    "db:apply": "pnpm --filter @the-daily/web exec netlify database migrations apply",
     "prepare": "lefthook install"
   },
   "dependencies": {
@@ -17,7 +17,6 @@
     "@netlify/database": "^2.0.4",
     "@netlify/server": "0.2.1",
     "@the-daily/db": "workspace:*",
-    "@the-daily/shared": "workspace:*",
     "better-auth": "1.7.30",
     "drizzle-orm": "1.0.0-beta.22",
     "pg": "^8.23.1",

@@ -1,22 +1,22 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { authClient } from "@/lib/auth-client"
 
-export const Route = createFileRoute("/")({
-  beforeLoad: async () => {
-    const { data } = await authClient.getSession()
+const formattedDate = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+}).format(new Date())
 
-    if (data?.user) {
-      throw redirect({ to: "/app" })
-    }
-  },
-  component: SignInPage,
+export const Route = createFileRoute("/")({
+  component: WelcomePage,
 })
 
-function SignInPage() {
+function WelcomePage() {
+  const { data: session, isPending } = authClient.useSession()
+  const user = session?.user
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -26,7 +26,7 @@ function SignInPage() {
 
     const result = await authClient.signIn.social({
       provider: "google",
-      callbackURL: `${window.location.origin}/app`,
+      callbackURL: window.location.origin,
     })
 
     if (result.error) {
@@ -35,24 +35,48 @@ function SignInPage() {
     }
   }
 
+  async function signOut() {
+    setPending(true)
+    await authClient.signOut()
+    setPending(false)
+  }
+
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>The Daily</CardTitle>
-          <CardDescription>Sign in to continue.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <Button className="w-full" disabled={pending} onClick={signIn}>
-            {pending ? "Redirecting…" : "Continue with Google"}
+    <main className="page-container flex min-h-svh items-center justify-center py-8">
+      <div className="page-content landing-enter flex max-w-xl flex-col items-start gap-6 text-left">
+        <p className="text-sm text-muted-foreground">{formattedDate}</p>
+
+        <h1 className="font-heading text-4xl leading-snug font-semibold sm:text-5xl">
+          Welcome to The Daily Mi.
+        </h1>
+
+        <p className="text-base text-muted-foreground">
+          A quiet place for your day. Sign in to get started.
+        </p>
+
+        {isPending ? null : user ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">Signed in as {user.email}</p>
+            <Button variant="outline" disabled={pending} onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
+        ) : (
+          <Button
+            className="h-11 rounded-full px-6 text-base font-semibold"
+            disabled={pending}
+            onClick={signIn}
+          >
+            Continue with Google
           </Button>
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </CardContent>
-      </Card>
+        )}
+
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
     </main>
   )
 }
