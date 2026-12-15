@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 
-import { db, events } from "@the-daily/db"
+import { db, events } from "../../../packages/db/src/index.ts"
 import { and, asc, desc, eq, gt, isNull, lt, lte, or } from "drizzle-orm"
 
 import { HttpError, optionalString, requireString } from "../lib/http.ts"

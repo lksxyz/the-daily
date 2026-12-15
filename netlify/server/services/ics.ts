@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 
-import { db, events } from "@the-daily/db"
+import { db, events } from "../../../packages/db/src/index.ts"
 import { and, asc, eq, isNull } from "drizzle-orm"
 import ical, {
   type CalendarResponse,
