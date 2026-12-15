@@ -6,7 +6,16 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { createHabit, getDay, listHabits, tickHabit, untickHabit, type DayView } from "@/lib/api"
+import {
+  archiveHabit,
+  createHabit,
+  getDay,
+  listHabits,
+  restoreHabit,
+  tickHabit,
+  untickHabit,
+  type DayView,
+} from "@/lib/api"
 import { useDaySelection } from "@/lib/day-selection"
 import { formatSchedule, repeatSummary, streakLabel, weekdayOptions } from "@/lib/habit"
 
@@ -113,6 +122,7 @@ function HabitPage() {
   const [purpose, setPurpose] = useState("")
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5, 6, 7])
   const [formError, setFormError] = useState<string | null>(null)
+  const [archiveError, setArchiveError] = useState<string | null>(null)
   const sentence = intentionSentence(action, context, purpose)
 
   const habitsQuery = useQuery({ queryKey: ["habits"], queryFn: listHabits })
@@ -167,6 +177,32 @@ function HabitPage() {
     },
   })
 
+  const archiveMutation = useMutation({
+    mutationFn: (id: string) => archiveHabit(id),
+    onSuccess: (_result, id) => {
+      setArchiveError(null)
+      queryClient.invalidateQueries({ queryKey: ["habits"] })
+      queryClient.invalidateQueries({ queryKey: ["day"] })
+      queryClient.invalidateQueries({ queryKey: ["habit", id] })
+    },
+    onError: (error) => {
+      setArchiveError(error instanceof Error ? error.message : "Habit could not be archived.")
+    },
+  })
+
+  const restoreMutation = useMutation({
+    mutationFn: (id: string) => restoreHabit(id),
+    onSuccess: (_result, id) => {
+      setArchiveError(null)
+      queryClient.invalidateQueries({ queryKey: ["habits"] })
+      queryClient.invalidateQueries({ queryKey: ["day"] })
+      queryClient.invalidateQueries({ queryKey: ["habit", id] })
+    },
+    onError: (error) => {
+      setArchiveError(error instanceof Error ? error.message : "Habit could not be restored.")
+    },
+  })
+
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
 
@@ -207,12 +243,14 @@ function HabitPage() {
     createMutation.mutate({ name: sentence, weekdays: [...days].sort((a, b) => a - b) })
   }
 
-  const habits = habitsQuery.data?.filter((habit) => !habit.archived) ?? []
+  const allHabits = habitsQuery.data ?? []
+  const habits = allHabits.filter((habit) => !habit.archived)
+  const archivedHabits = allHabits.filter((habit) => habit.archived)
   const day = dayQuery.data
   const occurrences = new Map(day?.habits.map((habit) => [habit.id, habit]) ?? [])
   const loading = habitsQuery.isPending || dayQuery.isPending
   const failed = habitsQuery.isError || dayQuery.isError
-  const empty = !loading && !failed && habits.length === 0
+  const empty = !loading && !failed && allHabits.length === 0
 
   return (
     <>
@@ -273,80 +311,168 @@ function HabitPage() {
                 </Button>
               </div>
             ) : (
-              <ul className="flex flex-col gap-3">
-                {habits.map((habit) => {
-                  const occurrence = occurrences.get(habit.id)
-                  const ticked = occurrence?.ticked ?? false
-                  const missed = occurrence?.missed ?? false
-                  const canTick = Boolean(occurrence && day?.isToday)
-                  const pending = tickMutation.isPending && tickMutation.variables?.id === habit.id
+              <>
+                {archiveError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {archiveError}
+                  </p>
+                ) : null}
+                {habits.length === 0 ? (
+                <p className="rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
+                  No active habits.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {habits.map((habit) => {
+                    const occurrence = occurrences.get(habit.id)
+                    const ticked = occurrence?.ticked ?? false
+                    const missed = occurrence?.missed ?? false
+                    const canTick = Boolean(occurrence && day?.isToday)
+                    const pending = tickMutation.isPending && tickMutation.variables?.id === habit.id
+                    const archivePending = habit.archivedFrom !== null
+                    const undoing =
+                      restoreMutation.isPending && restoreMutation.variables === habit.id
 
-                  return (
-                    <li
-                      key={habit.id}
-                      className="relative flex items-center gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
-                    >
-                      <Link
-                        to="/app/habit/$habitId"
-                        params={{ habitId: habit.id }}
-                        aria-label={`Open ${habit.name}`}
-                        className="absolute inset-0 rounded-2xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      />
-                      <button
-                        type="button"
-                        aria-label={
-                          occurrence
-                            ? ticked
-                              ? `Undo ${habit.name}`
-                              : `Check off ${habit.name}`
-                            : `${habit.name} is not scheduled`
-                        }
-                        aria-pressed={ticked}
-                        disabled={!canTick || pending}
-                        onClick={() =>
-                          day &&
-                          tickMutation.mutate({
-                            id: habit.id,
-                            day: day.date,
-                            currentlyTicked: ticked,
-                          })
-                        }
-                        className={cn(
-                          "relative z-10 flex size-12 shrink-0 touch-manipulation items-center justify-center rounded-full border-2 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] select-none active:scale-90 disabled:opacity-60 motion-reduce:transition-none",
-                          ticked
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : missed
-                              ? "border-destructive/40 bg-destructive/5 text-destructive"
-                              : occurrence
-                                ? "border-primary/50 bg-background text-primary"
-                                : "border-dashed border-muted-foreground/30 bg-transparent text-transparent"
-                        )}
+                    return (
+                      <li
+                        key={habit.id}
+                        className="relative flex items-center gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
                       >
-                        {ticked ? (
-                          <Check aria-hidden="true" className="size-6" />
-                        ) : missed ? (
-                          <X aria-hidden="true" className="size-5" />
-                        ) : occurrence ? (
-                          <Check aria-hidden="true" className="size-6 opacity-25" />
+                        <Link
+                          to="/app/habit/$habitId"
+                          params={{ habitId: habit.id }}
+                          aria-label={`Open ${habit.name}`}
+                          className="absolute inset-0 rounded-2xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                        />
+                        <button
+                          type="button"
+                          aria-label={
+                            occurrence
+                              ? ticked
+                                ? `Undo ${habit.name}`
+                                : `Check off ${habit.name}`
+                              : `${habit.name} is not scheduled`
+                          }
+                          aria-pressed={ticked}
+                          disabled={!canTick || pending}
+                          onClick={() =>
+                            day &&
+                            tickMutation.mutate({
+                              id: habit.id,
+                              day: day.date,
+                              currentlyTicked: ticked,
+                            })
+                          }
+                          className={cn(
+                            "relative z-10 flex size-12 shrink-0 touch-manipulation items-center justify-center rounded-full border-2 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] select-none active:scale-90 disabled:opacity-60 motion-reduce:transition-none",
+                            ticked
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : missed
+                                ? "border-destructive/40 bg-destructive/5 text-destructive"
+                                : occurrence
+                                  ? "border-primary/50 bg-background text-primary"
+                                  : "border-dashed border-muted-foreground/30 bg-transparent text-transparent"
+                          )}
+                        >
+                          {ticked ? (
+                            <Check aria-hidden="true" className="size-6" />
+                          ) : missed ? (
+                            <X aria-hidden="true" className="size-5" />
+                          ) : occurrence ? (
+                            <Check aria-hidden="true" className="size-6 opacity-25" />
+                          ) : null}
+                        </button>
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <p className="text-base leading-snug font-medium break-words">
+                            {habit.name}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {formatSchedule(habit.weekdays)} ·{" "}
+                            {streakLabel(occurrence?.streak ?? habit.streak)}
+                            {archivePending ? " · Archives tomorrow" : ""}
+                          </p>
+                        </div>
+                        {archivePending ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="relative z-10 h-8 shrink-0 px-2.5"
+                            disabled={undoing}
+                            onClick={() => restoreMutation.mutate(habit.id)}
+                          >
+                            {undoing ? "..." : "Undo"}
+                          </Button>
                         ) : null}
-                      </button>
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <p className="text-base leading-snug font-medium break-words">
-                          {habit.name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {formatSchedule(habit.weekdays)} ·{" "}
-                          {streakLabel(occurrence?.streak ?? habit.streak)}
-                        </p>
-                      </div>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="relative z-10 size-5 shrink-0 text-muted-foreground"
-                      />
-                    </li>
-                  )
-                })}
-              </ul>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="relative z-10 size-5 shrink-0 text-muted-foreground"
+                        />
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+              {archivedHabits.length > 0 ? (
+                <section className="flex flex-col gap-2" aria-labelledby="archived-heading">
+                  <h2 id="archived-heading" className="text-sm font-semibold">
+                    Archived
+                  </h2>
+                  <ul className="flex flex-col gap-3">
+                    {archivedHabits.map((habit) => {
+                      const restoresPending = habit.restoresFrom !== null
+                      const restoring =
+                        restoreMutation.isPending && restoreMutation.variables === habit.id
+                      const undoing =
+                        archiveMutation.isPending && archiveMutation.variables === habit.id
+
+                      return (
+                        <li
+                          key={habit.id}
+                          className="relative flex items-center gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
+                        >
+                          <Link
+                            to="/app/habit/$habitId"
+                            params={{ habitId: habit.id }}
+                            aria-label={`Open ${habit.name}`}
+                            className="absolute inset-0 rounded-2xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                          />
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <p className="text-base leading-snug font-medium break-words">
+                              {habit.name}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {formatSchedule(habit.weekdays)} · {streakLabel(habit.streak)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {restoresPending ? "Restores tomorrow" : "Archived"}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="relative z-10 h-9 shrink-0"
+                            disabled={restoring || undoing}
+                            onClick={() =>
+                              restoresPending
+                                ? archiveMutation.mutate(habit.id)
+                                : restoreMutation.mutate(habit.id)
+                            }
+                          >
+                            {restoring || undoing
+                              ? "Saving..."
+                              : restoresPending
+                                ? "Undo"
+                                : "Restore"}
+                          </Button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+                ) : null}
+              </>
             )}
           </>
         )}

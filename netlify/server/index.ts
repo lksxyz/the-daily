@@ -4,6 +4,7 @@ import { auth } from "./auth.ts"
 import { errorResponse, HttpError, json, readJson } from "./lib/http.ts"
 import { requireUserId } from "./lib/session.ts"
 import { isDay, timezoneFromRequest } from "./lib/time.ts"
+import { requireTurnstile } from "./lib/turnstile.ts"
 import { getDay } from "./services/day.ts"
 import { createEvent, deleteEvent, listEventsInRange, updateEvent } from "./services/events.ts"
 import {
@@ -204,6 +205,10 @@ export default async function handler(request: Request, _context: Context): Prom
   try {
     const userId = await requireUserId(request)
     const timeZone = timezoneFromRequest(request, url)
+
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase())) {
+      await requireTurnstile(request)
+    }
 
     return await routeRequest(request, url, userId, timeZone)
   } catch (error) {

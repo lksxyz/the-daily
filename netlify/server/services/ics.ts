@@ -178,7 +178,7 @@ export async function importEvents(
 
   for (const event of components) {
     if (!event.uid) {
-      failed += 1
+      skipped += 1
       continue
     }
 
@@ -205,7 +205,7 @@ export async function importEvents(
           maxIterations: 20_000,
         })
       } catch {
-        failed += 1
+        skipped += 1
         continue
       }
 

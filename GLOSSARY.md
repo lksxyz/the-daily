@@ -33,7 +33,7 @@ A commitment bound to one Day; unfinished at day end means Missed, never resched
 _Avoid_: Task, to-do item, backlog item
 
 **Pomodoro**:
-A 25-minute focus interval attached to one Todo in Today, followed by a 5-minute break; one is active at a time.
+A 25-minute focus interval attached to one Todo in Today, optionally followed by a 5-minute break; one is active at a time.
 _Avoid_: Focus timer, timer session
 
 **Habit**:

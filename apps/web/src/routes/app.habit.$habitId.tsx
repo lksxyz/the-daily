@@ -7,9 +7,11 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import {
+  archiveHabit,
   deleteHabit,
   getDay,
   getHabitDetail,
+  restoreHabit,
   tickHabit,
   untickHabit,
   updateHabit,
@@ -63,6 +65,7 @@ function HabitDetailPage() {
   const [editError, setEditError] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [archiveError, setArchiveError] = useState<string | null>(null)
 
   const detailQuery = useQuery({
     queryKey: ["habit", habitId],
@@ -111,6 +114,36 @@ function HabitDetailPage() {
     },
     onError: (error) => {
       setEditError(error instanceof Error ? error.message : "Habit could not be saved.")
+    },
+  })
+
+  const archiveMutation = useMutation({
+    mutationFn: () => archiveHabit(habitId),
+    onSuccess: async () => {
+      setArchiveError(null)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habit", habitId] }),
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["day"] }),
+      ])
+    },
+    onError: (error) => {
+      setArchiveError(error instanceof Error ? error.message : "Habit could not be archived.")
+    },
+  })
+
+  const restoreMutation = useMutation({
+    mutationFn: () => restoreHabit(habitId),
+    onSuccess: async () => {
+      setArchiveError(null)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habit", habitId] }),
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["day"] }),
+      ])
+    },
+    onError: (error) => {
+      setArchiveError(error instanceof Error ? error.message : "Habit could not be restored.")
     },
   })
 
@@ -285,6 +318,69 @@ function HabitDetailPage() {
             ) : null}
           </div>
           <p className="text-sm text-muted-foreground">{formatSchedule(habit.weekdays)}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {habit.archived ? (
+              habit.restoresFrom ? (
+                <>
+                  <span className="text-sm text-muted-foreground">Restores tomorrow</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9"
+                    disabled={archiveMutation.isPending}
+                    onClick={() => archiveMutation.mutate()}
+                  >
+                    {archiveMutation.isPending ? "Saving..." : "Undo restore"}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <span className="text-sm text-muted-foreground">Archived habit</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9"
+                    disabled={restoreMutation.isPending}
+                    onClick={() => restoreMutation.mutate()}
+                  >
+                    {restoreMutation.isPending ? "Saving..." : "Restore habit"}
+                  </Button>
+                </>
+              )
+            ) : habit.archivedFrom ? (
+              <>
+                <span className="text-sm text-muted-foreground">Archives tomorrow</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9"
+                  disabled={restoreMutation.isPending}
+                  onClick={() => restoreMutation.mutate()}
+                >
+                  {restoreMutation.isPending ? "Saving..." : "Undo archive"}
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9"
+                disabled={archiveMutation.isPending}
+                onClick={() => archiveMutation.mutate()}
+              >
+                {archiveMutation.isPending ? "Saving..." : "Archive habit"}
+              </Button>
+            )}
+          </div>
+          {archiveError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {archiveError}
+            </p>
+          ) : null}
         </div>
 
         <section

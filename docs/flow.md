@@ -30,11 +30,11 @@ flowchart TD
 
 ## Time
 
-- A Day is a local calendar date, midnight to midnight in the viewer's IANA timezone.
-- The client supplies its timezone with each request; the server derives Today from it.
-- Timed Events are instants, rendered in the viewer's current timezone.
+- A Day is a local calendar date, midnight to midnight in the Planner Timezone.
+- The client sends the Planner Timezone with each request; the server derives Today from it.
+- Timed Events are instants, rendered in the Planner Timezone.
 - All-day Events are date spans.
-- Travel can move a timed Event to another Day; Todos and Habit Ticks stay on their date.
+- Changing the Planner Timezone can move a timed Event to another Day; Todos and Habit Ticks stay on their date.
 - Day rollover is automatic at local midnight.
 
 ## Todo
@@ -45,6 +45,13 @@ flowchart TD
 - An unfinished Todo becomes Missed at midnight, derived from `day < today` and no completion.
 - Past Todos are read-only.
 - No priority, tags, projects, or recurrence.
+
+## Pomodoro
+
+- A 25-minute focus interval attached to one Todo in Today; one timer is active at a time.
+- Start, pause, resume, reset, and cancel are available; finishing focus plays a short chime and offers a manual 5-minute break.
+- Finishing focus offers to mark the Todo done; the timer stops when its Todo is completed or deleted.
+- Timer state is device-local and is not stored on the server.
 
 ## Habit
 
@@ -71,7 +78,7 @@ flowchart TD
 - In-app creation starts an Event on Today or Tomorrow; an edit cannot move its start into a Past Day.
 - Events that ended before Today are read-only.
 - A multi-day Event is one row, clipped on every Day it touches; all-day spans sit in the strip, timed parts in the grid.
-- Display uses the viewer's current local timezone.
+- Display uses the Planner Timezone.
 - No calendars, colors, reminders, or live sync.
 
 ## Import
@@ -86,10 +93,10 @@ flowchart TD
   - Explicitly dated Events outside the window are stored as-is.
 - Past explicit Events are kept.
 - Re-import never updates or resurrects an Event; import only adds.
-- VEVENTs without a UID are skipped; unsupported components are ignored.
-- TZID is respected; floating times use the import-time viewer timezone; UTC is converted.
+- VEVENTs without a UID are skipped and counted; unsupported components are ignored.
+- TZID is respected; floating times use the import-time Planner Timezone; UTC is converted.
 - Common RRULEs are expanded; unsupported rules are skipped and counted.
-- The import reports how many Events were added and skipped.
+- The import reports how many Events were added, skipped, and failed; structurally unreadable VEVENTs count as failed.
 
 ## Export
 
@@ -101,7 +108,7 @@ flowchart TD
 
 ## Derived rules
 
-- `today` is the local date in the viewer's timezone.
+- `today` is the local date in the Planner Timezone.
 - Todo is Missed when `day < today` and `completed_at` is null.
 - Habit version on a date is the latest version with `effective_from <= date`.
 - Habit Occurrence exists when the version is not archived and the date's weekday is in its set.
@@ -119,7 +126,7 @@ flowchart TD
 - `events`: id, user_id, source_uid, source_recurrence_id, title, is_all_day, starts_at, ends_at, start_date, end_date, location, notes, deleted_at, created_at, updated_at.
 - `events` is unique on `(user_id, source_uid, source_recurrence_id)` with nulls not distinct; `end_date` is exclusive.
 - Existing Better Auth tables stay as they are; data is private per account.
-- The viewer timezone is sent per request and is not stored on the user.
+- The Planner Timezone is sent per request and is not stored on the user.
 
 ## Invariants
 

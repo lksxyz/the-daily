@@ -62,7 +62,7 @@ function SettingPage() {
   async function signOut() {
     setPending(true)
     await authClient.signOut()
-    await navigate({ to: "/" })
+    await navigate({ to: "/login" })
   }
 
   return (

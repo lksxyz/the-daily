@@ -11,6 +11,7 @@ export const authSchema = {
   session: schema.session,
   account: schema.account,
   verification: schema.verification,
+  rateLimit: schema.rateLimit,
 }
 
 export const db = drizzle({ schema })

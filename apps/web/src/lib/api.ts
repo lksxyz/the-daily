@@ -1,4 +1,5 @@
 import { getPlannerTimeZone } from "@/lib/timezone"
+import { getTurnstileToken } from "@/lib/turnstile"
 
 export type TodoView = {
   id: string
@@ -14,6 +15,7 @@ export type HabitView = {
   weekdays: number[]
   archived: boolean
   archivedFrom: string | null
+  restoresFrom: string | null
   streak: number
 }
 
@@ -142,6 +144,16 @@ function timeZone(): string {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   headers.set("x-timezone", timeZone())
+
+  const method = (init.method ?? "GET").toUpperCase()
+
+  if (method !== "GET" && method !== "HEAD") {
+    const captchaToken = await getTurnstileToken()
+
+    if (captchaToken) {
+      headers.set("x-captcha-response", captchaToken)
+    }
+  }
 
   if (init.body !== undefined && !(init.body instanceof FormData)) {
     headers.set("content-type", "application/json")

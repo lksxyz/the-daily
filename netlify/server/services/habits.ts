@@ -15,6 +15,7 @@ export type HabitView = {
   weekdays: number[]
   archived: boolean
   archivedFrom: string | null
+  restoresFrom: string | null
   streak: number
 }
 
@@ -175,12 +176,13 @@ function toHabitView(
 ): HabitView {
   const current = versionOn(versions, today) ?? versions.at(-1)
   const archived = current?.archived ?? false
-  const pendingArchive = versions.find(
-    (version) => version.effectiveFrom > today && version.archived
-  )
+  const pending = versions.find((version) => version.effectiveFrom > today)
   const archivedFrom = archived
     ? (current?.effectiveFrom ?? null)
-    : (pendingArchive?.effectiveFrom ?? null)
+    : pending?.archived
+      ? pending.effectiveFrom
+      : null
+  const restoresFrom = archived && pending && !pending.archived ? pending.effectiveFrom : null
 
   return {
     id: row.id,
@@ -188,6 +190,7 @@ function toHabitView(
     weekdays: current ? weekdaysFromMask(current.weekdays) : [],
     archived,
     archivedFrom,
+    restoresFrom,
     streak: computeStreak(versions, ticks, today),
   }
 }
