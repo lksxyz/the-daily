@@ -1,11 +1,30 @@
-import { Dialog } from "@base-ui/react/dialog"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Check, ChevronRight, Plus, X } from "lucide-react"
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { cn } from "cn"
 
+import { entityTone, MetaSeparator, PageHeader } from "@/components/app-ui"
+import { Alert, AlertDescription } from "@/components/reui/alert"
+import { Frame, FramePanel } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   archiveHabit,
   createHabit,
@@ -32,22 +51,10 @@ function intentionSentence(action: string, context: string, purpose: string): st
   const whenWhere = stripClause(context)
   const why = stripClause(purpose)
 
-  if (!habit) {
-    return ""
-  }
-
-  if (whenWhere && why) {
-    return `I will ${habit}, ${whenWhere}, so I can ${why}.`
-  }
-
-  if (whenWhere) {
-    return `I will ${habit}, ${whenWhere}.`
-  }
-
-  if (why) {
-    return `I will ${habit}, so I can ${why}.`
-  }
-
+  if (!habit) return ""
+  if (whenWhere && why) return `I will ${habit}, ${whenWhere}, so I can ${why}.`
+  if (whenWhere) return `I will ${habit}, ${whenWhere}.`
+  if (why) return `I will ${habit}, so I can ${why}.`
   return `I will ${habit}.`
 }
 
@@ -69,23 +76,14 @@ function InlineField({
 
   useLayoutEffect(() => {
     const mirror = mirrorRef.current
+    if (!mirror) return
 
-    if (!mirror) {
-      return
-    }
-
-    const update = () => {
-      setWidth(Math.ceil(mirror.getBoundingClientRect().width))
-    }
-
+    const update = () => setWidth(Math.ceil(mirror.getBoundingClientRect().width))
     update()
     let active = true
     document.fonts?.ready.then(() => {
-      if (active) {
-        update()
-      }
+      if (active) update()
     })
-
     return () => {
       active = false
     }
@@ -100,12 +98,12 @@ function InlineField({
         aria-label={label}
         maxLength={maxLength}
         style={{ width: `${width}px` }}
-        className="inline-block max-w-full touch-manipulation rounded-none border-x-0 border-t-0 border-b border-dashed border-muted-foreground/40 bg-transparent p-0 align-baseline text-4xl leading-[4rem] font-bold text-foreground caret-primary outline-none placeholder:text-muted-foreground/60 focus:border-solid focus:border-primary focus:bg-primary/5"
+        className="inline-block max-w-full touch-manipulation rounded-none border-x-0 border-t-0 border-b border-dashed border-muted-foreground/40 bg-transparent p-0 align-baseline text-2xl leading-10 font-semibold text-foreground caret-primary outline-none placeholder:text-muted-foreground/60 focus:border-solid focus:border-primary focus:bg-primary/5 sm:text-3xl"
       />
       <span
         ref={mirrorRef}
         aria-hidden="true"
-        className="pointer-events-none invisible fixed top-0 -left-[9999px] whitespace-pre text-4xl leading-[4rem] font-bold"
+        className="pointer-events-none invisible fixed top-0 -left-[9999px] whitespace-pre text-2xl leading-10 font-semibold sm:text-3xl"
       >
         {value || placeholder}
       </span>
@@ -126,10 +124,7 @@ function HabitPage() {
   const sentence = intentionSentence(action, context, purpose)
 
   const habitsQuery = useQuery({ queryKey: ["habits"], queryFn: listHabits })
-  const dayQuery = useQuery({
-    queryKey: ["day", date],
-    queryFn: () => getDay(date ?? undefined),
-  })
+  const dayQuery = useQuery({ queryKey: ["day", date], queryFn: () => getDay(date ?? undefined) })
 
   const createMutation = useMutation({
     mutationFn: createHabit,
@@ -157,10 +152,7 @@ function HabitPage() {
     }) => (currentlyTicked ? untickHabit(id, day) : tickHabit(id, day)),
     onSuccess: (result, variables) => {
       queryClient.setQueryData<DayView>(["day", date], (current) => {
-        if (!current) {
-          return current
-        }
-
+        if (!current) return current
         return {
           ...current,
           habits: current.habits.map((habit) =>
@@ -205,7 +197,6 @@ function HabitPage() {
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
-
     if (nextOpen) {
       setAction("")
       setContext("")
@@ -223,22 +214,9 @@ function HabitPage() {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-
-    if (!action.trim()) {
-      setFormError("Start with what you will do.")
-      return
-    }
-
-    if (days.length === 0) {
-      setFormError("Pick at least one day.")
-      return
-    }
-
-    if (sentence.length > 200) {
-      setFormError("Keep the whole sentence under 200 characters.")
-      return
-    }
-
+    if (!action.trim()) return setFormError("Start with what you will do.")
+    if (days.length === 0) return setFormError("Pick at least one day.")
+    if (sentence.length > 200) return setFormError("Keep the whole sentence under 200 characters.")
     setFormError(null)
     createMutation.mutate({ name: sentence, weekdays: [...days].sort((a, b) => a - b) })
   }
@@ -254,98 +232,126 @@ function HabitPage() {
 
   return (
     <>
-      <main className={cn("flex flex-1 flex-col p-4", !empty && "gap-4")}>
-        {empty ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-            <h1 className="font-heading text-2xl font-semibold">Create Your First Habits</h1>
-            <p className="text-sm text-muted-foreground">Here you will track your habits</p>
+      <main className="flex flex-1 flex-col gap-3 p-3">
+        <PageHeader
+          title="Habits"
+          description="Small things, done often."
+          icon={Check}
+          iconClassName={entityTone.habit.icon}
+          actions={
             <Button
               type="button"
-              size="lg"
-              className="mt-4 h-12 gap-2 px-5 text-base"
+              size="sm"
+              aria-label="New habit"
               onClick={() => handleOpenChange(true)}
             >
-              Create New Habit
-              <Plus aria-hidden="true" className="size-5" />
+              <Plus aria-hidden="true" />
+              New habit
+            </Button>
+          }
+        />
+
+        {loading ? (
+          <div className="flex flex-col gap-3" aria-busy="true">
+            <Frame spacing="default" stacked>
+              <FramePanel className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/3" />
+              </FramePanel>
+              <FramePanel className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-1/3" />
+              </FramePanel>
+            </Frame>
+            <p className="sr-only">Loading habits</p>
+          </div>
+        ) : failed ? (
+          <div className="flex flex-col gap-3">
+            <Alert variant="destructive">
+              <AlertDescription>
+                We could not load your habits. Check your connection and try again.
+              </AlertDescription>
+            </Alert>
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={() => {
+                habitsQuery.refetch()
+                dayQuery.refetch()
+              }}
+            >
+              Try again
             </Button>
           </div>
+        ) : empty ? (
+          <Frame spacing="default">
+            <FramePanel>
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Check />
+                  </EmptyMedia>
+                  <EmptyTitle>Create your first habit</EmptyTitle>
+                  <EmptyDescription>Start with one small thing you can repeat.</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button type="button" size="sm" onClick={() => handleOpenChange(true)}>
+                    <Plus aria-hidden="true" />
+                    New habit
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            </FramePanel>
+          </Frame>
         ) : (
           <>
-            <header className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <h1 className="font-heading text-2xl font-semibold">Habit</h1>
-                <p className="text-sm text-muted-foreground">Small things, done often.</p>
-              </div>
-              <Button
-                type="button"
-                size="lg"
-                aria-label="New habit"
-                onClick={() => handleOpenChange(true)}
-                className="h-11 shrink-0 rounded-full px-4"
-              >
-                <Plus aria-hidden="true" className="size-4" />
-                New habit
-              </Button>
-            </header>
+            {archiveError ? (
+              <Alert variant="destructive">
+                <AlertDescription>{archiveError}</AlertDescription>
+              </Alert>
+            ) : null}
 
-            {loading ? (
-              <div className="flex flex-col gap-3" aria-busy="true">
-                <div className="h-[4.5rem] animate-pulse rounded-2xl bg-secondary motion-reduce:animate-none" />
-                <div className="h-[4.5rem] animate-pulse rounded-2xl bg-secondary motion-reduce:animate-none" />
-                <p className="sr-only">Loading habits</p>
-              </div>
-            ) : failed ? (
-              <div className="flex flex-col gap-3">
-                <p className="text-sm text-muted-foreground" role="alert">
-                  We could not load your habits. Check your connection and try again.
-                </p>
-                <Button
-                  variant="outline"
-                  className="self-start"
-                  onClick={() => {
-                    habitsQuery.refetch()
-                    dayQuery.refetch()
-                  }}
-                >
-                  Try again
-                </Button>
-              </div>
+            {habits.length === 0 ? (
+              <Frame spacing="default">
+                <FramePanel>
+                  <p className="text-sm text-muted-foreground">No active habits.</p>
+                </FramePanel>
+              </Frame>
             ) : (
-              <>
-                {archiveError ? (
-                  <p role="alert" className="text-sm text-destructive">
-                    {archiveError}
-                  </p>
-                ) : null}
-                {habits.length === 0 ? (
-                <p className="rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
-                  No active habits.
-                </p>
-              ) : (
-                <ul className="flex flex-col gap-3">
-                  {habits.map((habit) => {
-                    const occurrence = occurrences.get(habit.id)
-                    const ticked = occurrence?.ticked ?? false
-                    const missed = occurrence?.missed ?? false
-                    const canTick = Boolean(occurrence && day?.isToday)
-                    const pending = tickMutation.isPending && tickMutation.variables?.id === habit.id
-                    const archivePending = habit.archivedFrom !== null
-                    const undoing =
-                      restoreMutation.isPending && restoreMutation.variables === habit.id
+              <Frame spacing="default" stacked>
+                {habits.map((habit) => {
+                  const occurrence = occurrences.get(habit.id)
+                  const ticked = occurrence?.ticked ?? false
+                  const missed = occurrence?.missed ?? false
+                  const canTick = Boolean(occurrence && day?.isToday)
+                  const pending = tickMutation.isPending && tickMutation.variables?.id === habit.id
+                  const archivePending = habit.archivedFrom !== null
+                  const undoing =
+                    restoreMutation.isPending && restoreMutation.variables === habit.id
 
-                    return (
-                      <li
-                        key={habit.id}
-                        className="relative flex items-center gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
-                      >
+                  return (
+                    <FramePanel key={habit.id}>
+                      <div className="flex items-center gap-3">
                         <Link
                           to="/app/habit/$habitId"
                           params={{ habitId: habit.id }}
                           aria-label={`Open ${habit.name}`}
-                          className="absolute inset-0 rounded-2xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                          className="absolute inset-0 z-0 transition-colors hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                         />
-                        <button
+                        <Button
                           type="button"
+                          size="icon-lg"
+                          variant={ticked ? "default" : missed ? "destructive" : "outline"}
+                          className={cn(
+                            "relative z-10",
+                            ticked
+                              ? entityTone.habit.solid
+                              : missed
+                                ? undefined
+                                : entityTone.habit.icon,
+                            !occurrence && "border-dashed text-muted-foreground"
+                          )}
                           aria-label={
                             occurrence
                               ? ticked
@@ -363,33 +369,29 @@ function HabitPage() {
                               currentlyTicked: ticked,
                             })
                           }
-                          className={cn(
-                            "relative z-10 flex size-12 shrink-0 touch-manipulation items-center justify-center rounded-full border-2 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] select-none active:scale-90 disabled:opacity-60 motion-reduce:transition-none",
-                            ticked
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : missed
-                                ? "border-destructive/40 bg-destructive/5 text-destructive"
-                                : occurrence
-                                  ? "border-primary/50 bg-background text-primary"
-                                  : "border-dashed border-muted-foreground/30 bg-transparent text-transparent"
-                          )}
                         >
                           {ticked ? (
-                            <Check aria-hidden="true" className="size-6" />
+                            <Check aria-hidden="true" />
                           ) : missed ? (
-                            <X aria-hidden="true" className="size-5" />
-                          ) : occurrence ? (
-                            <Check aria-hidden="true" className="size-6 opacity-25" />
-                          ) : null}
-                        </button>
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <p className="text-base leading-snug font-medium break-words">
+                            <X aria-hidden="true" />
+                          ) : (
+                            <Check aria-hidden="true" className="opacity-30" />
+                          )}
+                        </Button>
+                        <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
+                          <p className="text-sm leading-snug font-medium break-words">
                             {habit.name}
                           </p>
-                          <p className="text-sm text-muted-foreground">
-                            {formatSchedule(habit.weekdays)} ·{" "}
-                            {streakLabel(occurrence?.streak ?? habit.streak)}
-                            {archivePending ? " · Archives tomorrow" : ""}
+                          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>{formatSchedule(habit.weekdays)}</span>
+                            <MetaSeparator />
+                            <span>{streakLabel(occurrence?.streak ?? habit.streak)}</span>
+                            {archivePending ? (
+                              <>
+                                <MetaSeparator />
+                                <span>Archives tomorrow</span>
+                              </>
+                            ) : null}
                           </p>
                         </div>
                         {archivePending ? (
@@ -397,7 +399,7 @@ function HabitPage() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="relative z-10 h-8 shrink-0 px-2.5"
+                            className="relative z-10 shrink-0"
                             disabled={undoing}
                             onClick={() => restoreMutation.mutate(habit.id)}
                           >
@@ -406,53 +408,54 @@ function HabitPage() {
                         ) : null}
                         <ChevronRight
                           aria-hidden="true"
-                          className="relative z-10 size-5 shrink-0 text-muted-foreground"
+                          className="relative z-10 size-4 shrink-0 text-muted-foreground"
                         />
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-              {archivedHabits.length > 0 ? (
-                <section className="flex flex-col gap-2" aria-labelledby="archived-heading">
-                  <h2 id="archived-heading" className="text-sm font-semibold">
-                    Archived
-                  </h2>
-                  <ul className="flex flex-col gap-3">
-                    {archivedHabits.map((habit) => {
-                      const restoresPending = habit.restoresFrom !== null
-                      const restoring =
-                        restoreMutation.isPending && restoreMutation.variables === habit.id
-                      const undoing =
-                        archiveMutation.isPending && archiveMutation.variables === habit.id
+                      </div>
+                    </FramePanel>
+                  )
+                })}
+              </Frame>
+            )}
 
-                      return (
-                        <li
-                          key={habit.id}
-                          className="relative flex items-center gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
-                        >
+            {archivedHabits.length > 0 ? (
+              <section className="flex flex-col gap-2" aria-labelledby="archived-heading">
+                <h2 id="archived-heading" className="text-sm font-semibold">
+                  Archived
+                </h2>
+                <Frame spacing="default" stacked>
+                  {archivedHabits.map((habit) => {
+                    const restoresPending = habit.restoresFrom !== null
+                    const restoring =
+                      restoreMutation.isPending && restoreMutation.variables === habit.id
+                    const undoing =
+                      archiveMutation.isPending && archiveMutation.variables === habit.id
+
+                    return (
+                      <FramePanel key={habit.id}>
+                        <div className="flex items-center gap-3">
                           <Link
                             to="/app/habit/$habitId"
                             params={{ habitId: habit.id }}
                             aria-label={`Open ${habit.name}`}
-                            className="absolute inset-0 rounded-2xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            className="absolute inset-0 z-0 transition-colors hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                           />
-                          <div className="flex min-w-0 flex-1 flex-col gap-1">
-                            <p className="text-base leading-snug font-medium break-words">
+                          <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
+                            <p className="text-sm leading-snug font-medium break-words">
                               {habit.name}
                             </p>
-                            <p className="text-sm text-muted-foreground">
-                              {formatSchedule(habit.weekdays)} · {streakLabel(habit.streak)}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {restoresPending ? "Restores tomorrow" : "Archived"}
+                            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              <span>{formatSchedule(habit.weekdays)}</span>
+                              <MetaSeparator />
+                              <span>{streakLabel(habit.streak)}</span>
+                              <MetaSeparator />
+                              <span>{restoresPending ? "Restores tomorrow" : "Archived"}</span>
                             </p>
                           </div>
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="relative z-10 h-9 shrink-0"
+                            className="relative z-10 shrink-0"
                             disabled={restoring || undoing}
                             onClick={() =>
                               restoresPending
@@ -466,123 +469,118 @@ function HabitPage() {
                                 ? "Undo"
                                 : "Restore"}
                           </Button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </section>
-                ) : null}
-              </>
-            )}
+                        </div>
+                      </FramePanel>
+                    )
+                  })}
+                </Frame>
+              </section>
+            ) : null}
           </>
         )}
       </main>
 
-      <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/40 transition-opacity duration-200 ease-[var(--ease-out)] data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
-          <Dialog.Viewport className="fixed inset-0 z-50 mx-auto flex max-w-screen-sm p-4">
-            <Dialog.Popup className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-background p-4 text-foreground shadow-xl outline-none transition-[scale,opacity] duration-200 ease-[var(--ease-out)] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
-              <Dialog.Close
-                aria-label="Close"
-                className="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-transform duration-150 ease-[var(--ease-out)] hover:bg-muted active:scale-95 motion-reduce:transition-none"
-              >
-                <X aria-hidden="true" className="size-5" />
-              </Dialog.Close>
-              <Dialog.Title className="pr-10 font-heading text-xl font-semibold">
-                New habit
-              </Dialog.Title>
-              <Dialog.Description className="mt-1 pr-10 text-base text-muted-foreground">
-                Fill the blanks. Only what you will do is required.
-              </Dialog.Description>
-              <form className="mt-5 flex min-h-0 flex-1 flex-col" onSubmit={submit}>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
-                  <p className="text-4xl leading-[4rem] font-bold text-muted-foreground">
-                    I will{" "}
-                    <InlineField
-                      value={action}
-                      onChange={setAction}
-                      placeholder="read 10 pages"
-                      label="I will"
-                      maxLength={120}
-                    />
-                    ,{" "}
-                    <InlineField
-                      value={context}
-                      onChange={setContext}
-                      placeholder="after dinner, at my desk"
-                      label="When or where"
-                      maxLength={60}
-                    />
-                    , so I can{" "}
-                    <InlineField
-                      value={purpose}
-                      onChange={setPurpose}
-                      placeholder="think more clearly"
-                      label="So I can"
-                      maxLength={60}
-                    />
-                    .
-                  </p>
-                  {sentence.length > 200 ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      Too long by {sentence.length - 200} characters.
-                    </p>
-                  ) : null}
-                </div>
-                <div className="mt-4 flex shrink-0 flex-col gap-4 border-t border-border pt-4">
-                  <fieldset className="flex flex-col gap-2">
-                    <legend className="sr-only">Repeat on</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {weekdayOptions.map((option) => {
-                        const selected = days.includes(option.value)
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="flex max-h-[calc(100svh-2rem)] flex-col overflow-hidden sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New habit</DialogTitle>
+            <DialogDescription>
+              Fill the blanks. Only what you will do is required.
+            </DialogDescription>
+          </DialogHeader>
 
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            aria-label={option.name}
-                            title={option.name}
-                            aria-pressed={selected}
-                            onClick={() => toggleDay(option.value)}
-                            className={cn(
-                              "flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-full text-base font-medium transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] select-none active:scale-95 motion-reduce:transition-none",
-                              selected
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-secondary text-secondary-foreground hover:bg-muted"
-                            )}
-                          >
-                            {option.letter}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{repeatSummary(days)}</p>
-                  </fieldset>
-                  {formError ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      {formError}
-                    </p>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="h-12 w-full text-base"
-                    disabled={
-                      createMutation.isPending ||
-                      !action.trim() ||
-                      days.length === 0 ||
-                      sentence.length > 200
-                    }
-                  >
-                    {createMutation.isPending ? "Adding..." : "Add habit"}
-                  </Button>
+          <form
+            id="new-habit-form"
+            className="flex min-h-0 flex-1 flex-col gap-4"
+            onSubmit={submit}
+          >
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+              <p className="text-2xl leading-10 font-semibold tracking-tight text-muted-foreground sm:text-3xl">
+                I will{" "}
+                <InlineField
+                  value={action}
+                  onChange={setAction}
+                  placeholder="read 10 pages"
+                  label="I will"
+                  maxLength={120}
+                />
+                ,{" "}
+                <InlineField
+                  value={context}
+                  onChange={setContext}
+                  placeholder="after dinner"
+                  label="When or where"
+                  maxLength={60}
+                />
+                , so I can{" "}
+                <InlineField
+                  value={purpose}
+                  onChange={setPurpose}
+                  placeholder="think clearly"
+                  label="So I can"
+                  maxLength={60}
+                />
+                .
+              </p>
+              {sentence.length > 200 ? (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    Too long by {sentence.length - 200} characters.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="sr-only">Repeat on</legend>
+                <div className="flex flex-wrap gap-2">
+                  {weekdayOptions.map((option) => {
+                    const selected = days.includes(option.value)
+                    return (
+                      <Button
+                        key={option.value}
+                        type="button"
+                        size="icon"
+                        variant={selected ? "default" : "secondary"}
+                        aria-label={option.name}
+                        title={option.name}
+                        aria-pressed={selected}
+                        onClick={() => toggleDay(option.value)}
+                      >
+                        {option.letter}
+                      </Button>
+                    )
+                  })}
                 </div>
-              </form>
-            </Dialog.Popup>
-          </Dialog.Viewport>
-        </Dialog.Portal>
-      </Dialog.Root>
+                <p className="text-sm text-muted-foreground">{repeatSummary(days)}</p>
+              </fieldset>
+
+              {formError ? (
+                <Alert variant="destructive">
+                  <AlertDescription>{formError}</AlertDescription>
+                </Alert>
+              ) : null}
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="new-habit-form"
+                disabled={
+                  createMutation.isPending ||
+                  !action.trim() ||
+                  days.length === 0 ||
+                  sentence.length > 200
+                }
+              >
+                {createMutation.isPending ? "Adding..." : "Add habit"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

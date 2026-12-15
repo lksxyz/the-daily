@@ -1,9 +1,22 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { CalendarDays, ListTodo, Repeat2, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 
+import { entityTone, MetaSeparator } from "@/components/app-ui"
+import { Badge } from "@/components/reui/badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert"
+import { Frame, FramePanel } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getDay, type DayView } from "@/lib/api"
 import { formatClock, summarizeDay } from "@/lib/day"
 import { useDaySelection } from "@/lib/day-selection"
@@ -16,8 +29,10 @@ type Entry = {
   key: string
   title: string
   time: string
-  meta: string
+  kind: string
+  detail: string | null
   icon: LucideIcon
+  tone: keyof typeof entityTone
   status: "open" | "done" | "missed"
   statusLabel: string | null
   sort: number
@@ -28,30 +43,18 @@ function buildEntries(day: DayView): Entry[] {
   const entries: Entry[] = []
 
   for (const event of day.events) {
-    if (event.isAllDay || !event.startsAt) {
-      entries.push({
-        key: `event-${event.id}`,
-        title: event.title,
-        time: "All day",
-        meta: event.location ? `Event · ${event.location}` : "Event",
-        icon: CalendarDays,
-        status: "open",
-        statusLabel: null,
-        sort: Number.POSITIVE_INFINITY,
-        group: 0,
-      })
-      continue
-    }
-
+    const allDay = event.isAllDay || !event.startsAt
     entries.push({
       key: `event-${event.id}`,
       title: event.title,
-      time: formatClock(event.startsAt, day.timezone),
-      meta: event.location ? `Event · ${event.location}` : "Event",
+      time: allDay ? "All day" : formatClock(event.startsAt!, day.timezone),
+      kind: "Event",
+      detail: event.location,
       icon: CalendarDays,
+      tone: "event",
       status: "open",
       statusLabel: null,
-      sort: Date.parse(event.startsAt),
+      sort: allDay ? Number.POSITIVE_INFINITY : Date.parse(event.startsAt!),
       group: 0,
     })
   }
@@ -61,8 +64,10 @@ function buildEntries(day: DayView): Entry[] {
       key: `todo-${todo.id}`,
       title: todo.title,
       time: "Anytime",
-      meta: "To-do",
+      kind: "Todo",
+      detail: null,
       icon: ListTodo,
+      tone: "todo",
       status: todo.completedAt ? "done" : todo.missed ? "missed" : "open",
       statusLabel: todo.completedAt ? "Done" : todo.missed ? "Missed" : null,
       sort: Number.POSITIVE_INFINITY,
@@ -75,8 +80,10 @@ function buildEntries(day: DayView): Entry[] {
       key: `habit-${habit.id}`,
       title: habit.name,
       time: "Anytime",
-      meta: "Habit",
+      kind: "Habit",
+      detail: null,
       icon: Repeat2,
+      tone: "habit",
       status: habit.ticked ? "done" : habit.missed ? "missed" : "open",
       statusLabel: habit.ticked ? "Checked off" : habit.missed ? "Missed" : null,
       sort: Number.POSITIVE_INFINITY,
@@ -101,8 +108,24 @@ function TimelinePage() {
 
   if (isPending) {
     return (
-      <main className="flex flex-col gap-6 p-4" aria-busy="true">
-        <div className="h-32 animate-pulse rounded-2xl bg-primary/20 motion-reduce:animate-none" />
+      <main className="flex flex-1 flex-col gap-3 p-3" aria-busy="true">
+        <Frame spacing="default">
+          <FramePanel className="flex flex-col gap-2">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-6 w-4/5" />
+            <Skeleton className="h-4 w-1/3" />
+          </FramePanel>
+        </Frame>
+        <Frame spacing="default">
+          <FramePanel className="flex flex-col gap-4">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="flex flex-col gap-1.5">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/3" />
+              </div>
+            ))}
+          </FramePanel>
+        </Frame>
         <p className="sr-only">Loading your day</p>
       </main>
     )
@@ -110,12 +133,13 @@ function TimelinePage() {
 
   if (isError || !day) {
     return (
-      <main className="flex flex-col gap-4 p-4">
+      <main className="flex flex-1 flex-col gap-3 p-3">
         <h1 className="sr-only">Timeline</h1>
-        <p className="text-sm text-muted-foreground" role="alert">
-          We could not load your day. Check your connection and try again.
-        </p>
-        <Button className="self-start" variant="outline" onClick={() => refetch()}>
+        <Alert variant="destructive">
+          <AlertTitle>Could not load your day</AlertTitle>
+          <AlertDescription>Check your connection and try again.</AlertDescription>
+        </Alert>
+        <Button className="self-start" variant="outline" size="sm" onClick={() => refetch()}>
           Try again
         </Button>
       </main>
@@ -126,74 +150,110 @@ function TimelinePage() {
   const entries = buildEntries(day)
 
   return (
-    <main className="flex flex-col gap-6 p-4">
+    <main className="flex flex-1 flex-col gap-3 p-3">
       <h1 className="sr-only">Timeline</h1>
 
-      <section
-        aria-labelledby="day-summary"
-        className="rounded-2xl bg-primary p-4 text-primary-foreground"
-      >
-        <h2 id="day-summary" className="text-sm font-medium tracking-wide uppercase opacity-70">
-          {summary.label}
-        </h2>
-        <p className="mt-2 font-heading text-2xl leading-snug font-medium">{summary.sentence}</p>
-        {summary.signOff ? (
-          <p className="mt-1.5 text-base text-primary-foreground/80">{summary.signOff}</p>
-        ) : null}
-      </section>
+      <Frame spacing="default">
+        <FramePanel>
+          <section aria-labelledby="day-summary" className="flex flex-col gap-0.5">
+            <h2
+              id="day-summary"
+              className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+            >
+              {summary.label}
+            </h2>
+            <p className="font-heading text-lg leading-snug font-semibold tracking-tight">
+              {summary.sentence}
+            </p>
+            {summary.signOff ? (
+              <p className="text-sm text-muted-foreground">{summary.signOff}</p>
+            ) : null}
+          </section>
+        </FramePanel>
+      </Frame>
 
-      <section className="flex flex-col gap-4">
-        <h2 id="timeline" className="sr-only">
-          Day timeline
-        </h2>
-        {entries.length === 0 ? (
-          <p className="rounded-2xl bg-secondary p-5 text-sm text-muted-foreground">
-            Nothing on the timeline yet. Add a to-do, habit, or event to get started.
-          </p>
-        ) : (
-          <ol aria-labelledby="timeline" className="flex flex-col">
-            {entries.map((entry, index) => {
-              const isLast = index === entries.length - 1
+      <Frame spacing="default">
+        <FramePanel>
+          <section aria-labelledby="timeline" className="flex flex-col gap-4">
+            <h2 id="timeline" className="text-sm font-semibold">
+              Timeline
+            </h2>
+            {entries.length === 0 ? (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <ListTodo />
+                  </EmptyMedia>
+                  <EmptyTitle>Nothing on the timeline yet</EmptyTitle>
+                  <EmptyDescription>Add a to-do, habit, or event to get started.</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button nativeButton={false} render={<Link to="/app/todo" />} size="sm">
+                    Add a todo
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            ) : (
+              <ol className="flex flex-col">
+                {entries.map((entry, index) => {
+                  const isLast = index === entries.length - 1
 
-              return (
-                <li key={entry.key} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3">
-                  <span
-                    className={cn(
-                      "pt-0.5 text-right text-[0.7rem] leading-5 tabular-nums",
-                      entry.time === "Anytime" ? "text-muted-foreground" : "text-foreground/70"
-                    )}
-                  >
-                    {entry.time}
-                  </span>
-                  <div
-                    className={cn("relative border-l border-border pl-4", isLast ? "pb-0" : "pb-6")}
-                  >
-                    <span
-                      className={cn(
-                        "absolute top-1 -left-[5px] size-2.5 rounded-full ring-4 ring-background",
-                        entry.status === "missed" ? "bg-destructive" : "bg-primary"
-                      )}
-                    />
-                    <div className="flex items-start gap-2">
-                      <entry.icon
-                        aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                      />
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <p className="text-sm font-medium break-words">{entry.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {entry.meta}
-                          {entry.statusLabel ? ` · ${entry.statusLabel}` : null}
-                        </p>
+                  return (
+                    <li key={entry.key} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3">
+                      <span className="pt-0.5 text-right text-xs leading-5 text-muted-foreground tabular-nums">
+                        {entry.time}
+                      </span>
+                      <div
+                        className={cn("relative border-l border-border pl-4", isLast ? "" : "pb-5")}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute top-1 -left-[5px] size-2.5 rounded-full ring-4 ring-card",
+                            entityTone[entry.tone].dot
+                          )}
+                        />
+                        <div className="flex items-start gap-2">
+                          <entry.icon
+                            aria-hidden="true"
+                            className={cn("mt-0.5 size-4 shrink-0", entityTone[entry.tone].icon)}
+                          />
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <p className="text-sm font-medium break-words">{entry.title}</p>
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              <span>{entry.kind}</span>
+                              {entry.detail ? (
+                                <>
+                                  <MetaSeparator />
+                                  <span className="truncate">{entry.detail}</span>
+                                </>
+                              ) : null}
+                              {entry.statusLabel ? (
+                                <>
+                                  <MetaSeparator />
+                                  <Badge
+                                    variant={
+                                      entry.status === "missed"
+                                        ? "destructive-light"
+                                        : "success-light"
+                                    }
+                                  >
+                                    {entry.statusLabel}
+                                  </Badge>
+                                </>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-        )}
-      </section>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+          </section>
+        </FramePanel>
+      </Frame>
     </main>
   )
 }

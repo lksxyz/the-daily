@@ -35,7 +35,11 @@ export function WeekStrip() {
   })
 
   return (
-    <div className="flex flex-1 items-center gap-1" role="group" aria-label="Days this week">
+    <div
+      className="flex min-w-0 flex-1 items-center gap-1"
+      role="group"
+      aria-label="Days this week"
+    >
       {days.map((item) => {
         const isSelected = item.value === selectedValue
         const isToday = item.value === todayValue
@@ -51,13 +55,13 @@ export function WeekStrip() {
             aria-current={isSelected ? "date" : undefined}
             onClick={() => setDate(item.value)}
             className={cn(
-              "flex h-11 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center rounded-xl transition-[color,background-color,transform] duration-150 ease-[var(--ease-out)] select-none active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none",
+              "flex h-11 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center rounded-full transition-colors select-none disabled:pointer-events-none disabled:opacity-30",
               isSelected ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"
             )}
           >
             <span
               className={cn(
-                "text-[0.65rem] leading-none font-medium",
+                "text-xs leading-none font-medium",
                 isSelected ? "text-primary-foreground/70" : "text-muted-foreground"
               )}
             >

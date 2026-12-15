@@ -28,18 +28,18 @@ function AppLayout() {
     <TimeZoneProvider>
       <DaySelectionProvider>
         <PomodoroProvider>
-          <div className="min-h-svh bg-[#f7f7f7]">
+          <div className="min-h-svh bg-muted/30">
             <div className="mx-auto flex min-h-svh w-full max-w-screen-sm flex-col bg-background">
               <div className="flex h-dvh flex-col overflow-hidden">
                 {pathname === "/app/event" ? null : (
-                  <header className="z-30 flex shrink-0 items-center gap-2 bg-background p-4">
+                  <header className="z-30 flex shrink-0 items-center gap-2 border-b border-border bg-background p-3">
                     <DayPicker />
                     <WeekStrip />
                   </header>
                 )}
                 <div
                   key={pathname}
-                  className="page-enter flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+                  className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
                 >
                   <Outlet />
                 </div>

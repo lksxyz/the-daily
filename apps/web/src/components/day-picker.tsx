@@ -1,9 +1,9 @@
-import { Popover } from "@base-ui/react/popover"
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
 import { useState } from "react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useDaySelection } from "@/lib/day-selection"
 import { todayInTimeZone, useTimeZone } from "@/lib/timezone"
 
@@ -70,91 +70,85 @@ export function DayPicker() {
   const monthLabel = monthFormatter.format(new Date(`${month}-01T00:00:00Z`))
 
   return (
-    <Popover.Root open={open} onOpenChange={handleOpenChange}>
-      <Popover.Trigger
-        aria-label="Select a date"
-        className="inline-flex size-11 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform duration-150 ease-[var(--ease-out)] select-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-primary/50 focus-visible:outline-none active:scale-95 motion-reduce:transition-none"
-      >
-        <CalendarDays aria-hidden="true" className="size-6" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={8} align="end" collisionPadding={12}>
-          <Popover.Popup
-            aria-label="Select a date"
-            className="w-[19rem] origin-[var(--transform-origin)] rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none transition-[scale,opacity] duration-150 ease-[var(--ease-out)] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger render={<Button type="button" size="icon-lg" aria-label="Select a date" />}>
+        <CalendarDays aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={8} aria-label="Select a date">
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Previous month"
+            onClick={() => setMonth(shiftMonth(month, -1))}
           >
-            <div className="flex items-center justify-between pb-2">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Previous month"
-                onClick={() => setMonth(shiftMonth(month, -1))}
-              >
-                <ChevronLeft aria-hidden="true" />
-              </Button>
-              <p className="text-sm font-medium" aria-live="polite">
-                {monthLabel}
-              </p>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Next month"
-                disabled={month >= today.slice(0, 7)}
-                onClick={() => setMonth(shiftMonth(month, 1))}
-              >
-                <ChevronRight aria-hidden="true" />
-              </Button>
-            </div>
-            <div className="grid grid-cols-7 pb-1 text-center text-[0.65rem] font-medium text-muted-foreground">
-              {weekdays.map((weekday, index) => (
-                <span key={index}>{weekday}</span>
-              ))}
-            </div>
-            <div className="grid grid-cols-7 gap-0.5">
-              {cells.map((day, index) => {
-                if (day === null) {
-                  return <span key={`empty-${index}`} />
-                }
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <p className="text-sm font-medium" aria-live="polite">
+            {monthLabel}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Next month"
+            disabled={month >= today.slice(0, 7)}
+            onClick={() => setMonth(shiftMonth(month, 1))}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </div>
 
-                const value = `${month}-${pad(day)}`
-                const isSelected = value === selected
-                const isToday = value === today
-                const isFuture = value > today
+        <div className="grid grid-cols-7 text-center text-xs font-medium text-muted-foreground">
+          {weekdays.map((weekday, index) => (
+            <span key={index}>{weekday}</span>
+          ))}
+        </div>
 
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    disabled={isFuture}
-                    aria-pressed={isSelected}
-                    aria-current={isToday ? "date" : undefined}
-                    aria-label={dayFormatter.format(new Date(`${value}T00:00:00Z`))}
-                    onClick={() => select(value)}
-                    className={cn(
-                      "flex size-9 items-center justify-center rounded-lg text-sm tabular-nums transition-colors duration-150 ease-[var(--ease-out)] select-none",
-                      isSelected
-                        ? "bg-primary font-medium text-primary-foreground"
-                        : "hover:bg-muted active:bg-muted",
-                      !isSelected && isToday && "ring-1 ring-border",
-                      isFuture && "pointer-events-none opacity-30"
-                    )}
-                  >
-                    {day}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
-              <Button variant="ghost" size="sm" onClick={() => select(today)}>
-                Today
+        <div className="grid grid-cols-7 gap-0.5">
+          {cells.map((day, index) => {
+            if (day === null) {
+              return <span key={`empty-${index}`} />
+            }
+
+            const value = `${month}-${pad(day)}`
+            const isSelected = value === selected
+            const isToday = value === today
+            const isFuture = value > today
+
+            return (
+              <Button
+                key={value}
+                type="button"
+                size="icon"
+                variant={isSelected ? "default" : "ghost"}
+                disabled={isFuture}
+                aria-pressed={isSelected}
+                aria-current={isToday ? "date" : undefined}
+                aria-label={dayFormatter.format(new Date(`${value}T00:00:00Z`))}
+                onClick={() => select(value)}
+                className={cn(
+                  "tabular-nums",
+                  !isSelected && isToday && "ring-1 ring-border",
+                  isFuture && "opacity-30"
+                )}
+              >
+                {day}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                Close
-              </Button>
-            </div>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+            )
+          })}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-border pt-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => select(today)}>
+            Today
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+            Close
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

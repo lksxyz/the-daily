@@ -1,11 +1,35 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { CalendarPlus, Download, MapPin, Pencil, Plus, Trash2, Upload } from "lucide-react"
-import { useEffect, useRef, useState, type ChangeEvent } from "react"
+import {
+  CalendarDays,
+  CalendarPlus,
+  CircleCheck,
+  Download,
+  MapPin,
+  Pencil,
+  Plus,
+  Trash2,
+  TriangleAlert,
+  Upload,
+} from "lucide-react"
 import { cn } from "cn"
+import { useEffect, useRef, useState, type ChangeEvent } from "react"
 
+import { entityTone, PageHeader } from "@/components/app-ui"
 import { DeleteEventDialog, EventFormDialog } from "@/components/event-dialog"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert"
+import { Badge } from "@/components/reui/badge"
+import { Frame, FramePanel } from "@/components/reui/frame"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
 import { exportEvents, importEvents, listEvents, type EventView } from "@/lib/api"
 import {
   addDays,
@@ -39,7 +63,6 @@ function EventPage() {
   const [exporting, setExporting] = useState(false)
   const [transferMessage, setTransferMessage] = useState<string | null>(null)
   const [transferError, setTransferError] = useState<string | null>(null)
-
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<EventView | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<EventView | null>(null)
@@ -85,10 +108,7 @@ function EventPage() {
   async function handleImport(changeEvent: ChangeEvent<HTMLInputElement>) {
     const file = changeEvent.target.files?.[0]
     changeEvent.target.value = ""
-
-    if (!file) {
-      return
-    }
+    if (!file) return
 
     setImporting(true)
     setTransferMessage(null)
@@ -130,258 +150,320 @@ function EventPage() {
 
   function renderEventCard(event: EventView, ended: boolean) {
     return (
-      <li
-        key={event.id}
-        className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10"
-      >
+      <FramePanel key={event.id} className="flex flex-col gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-base leading-snug font-medium break-words">{event.title}</p>
-          <p className="text-sm text-muted-foreground">{formatEventWhen(event, timeZone)}</p>
+          <div className="flex items-start gap-2">
+            <CalendarDays
+              aria-hidden="true"
+              className={cn("mt-0.5 size-4 shrink-0", entityTone.event.icon)}
+            />
+            <p className="text-sm leading-snug font-medium break-words">{event.title}</p>
+          </div>
+          <p className="text-xs text-muted-foreground">{formatEventWhen(event, timeZone)}</p>
           {event.location ? (
-            <p className="inline-flex items-start gap-1 text-sm break-words text-muted-foreground">
+            <p className="flex items-start gap-1.5 text-xs break-words text-muted-foreground">
               <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              {event.location}
+              <span>{event.location}</span>
             </p>
           ) : null}
           {event.notes ? (
-            <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">
+            <p className="text-xs break-words whitespace-pre-wrap text-muted-foreground">
               {event.notes}
             </p>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <a
-            href={googleCalendarUrl(event, timeZone)}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 gap-1.5")}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <a
+                href={googleCalendarUrl(event, timeZone)}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
           >
-            <CalendarPlus aria-hidden="true" className="size-4" />
+            <CalendarPlus aria-hidden="true" className={entityTone.event.icon} />
             Google Calendar
-          </a>
+          </Button>
           {!ended ? (
             <>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-9 gap-1.5"
                 aria-label={`Edit ${event.title}`}
                 onClick={() => openEdit(event)}
               >
-                <Pencil aria-hidden="true" className="size-4" />
+                <Pencil aria-hidden="true" />
                 Edit
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-9 gap-1.5 text-destructive hover:text-destructive"
+                className="text-destructive hover:text-destructive"
                 aria-label={`Delete ${event.title}`}
                 onClick={() => setDeleteTarget(event)}
               >
-                <Trash2 aria-hidden="true" className="size-4" />
+                <Trash2 aria-hidden="true" />
                 Delete
               </Button>
             </>
           ) : null}
         </div>
-      </li>
+      </FramePanel>
     )
   }
 
   return (
     <>
-      <main className="flex flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-border bg-background p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h1 className="font-heading text-2xl font-semibold">Events</h1>
-              <p className="text-sm text-muted-foreground">Your scheduled events.</p>
-            </div>
-            <Button
-              type="button"
-              size="lg"
-              className="h-11 shrink-0 gap-1.5 rounded-full px-4"
-              onClick={openCreate}
-            >
-              <Plus aria-hidden="true" className="size-4" />
+      <main className="flex flex-1 flex-col gap-3 p-3">
+        <PageHeader
+          title="Events"
+          description="Your scheduled events."
+          icon={CalendarDays}
+          iconClassName={entityTone.event.icon}
+          actions={
+            <Button type="button" size="sm" onClick={openCreate}>
+              <Plus aria-hidden="true" />
               New event
             </Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5"
-              disabled={importing}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload aria-hidden="true" className="size-4" />
-              {importing ? "Importing..." : "Import .ics"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5"
-              disabled={exporting}
-              onClick={handleExport}
-            >
-              <Download aria-hidden="true" className="size-4" />
-              {exporting ? "Exporting..." : "Export .ics"}
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".ics,text/calendar"
-              className="sr-only"
-              aria-label="Import .ics file"
-              onChange={handleImport}
-            />
-          </div>
-          {transferMessage ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              {transferMessage}
-            </p>
-          ) : null}
-          {transferError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {transferError}
-            </p>
-          ) : null}
-        </header>
+          }
+        />
 
-        <div className="flex flex-col gap-4 p-4">
-          {googleEvent ? (
-            <div
-              role="status"
-              className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 text-secondary-foreground"
-            >
-              <p className="text-sm font-medium">
-                Event saved. Add “{googleEvent.title}” to Google Calendar too?
-              </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload aria-hidden="true" />
+            {importing ? "Importing..." : "Import .ics"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={exporting}
+            onClick={handleExport}
+          >
+            <Download aria-hidden="true" />
+            {exporting ? "Exporting..." : "Export .ics"}
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".ics,text/calendar"
+            className="sr-only"
+            aria-label="Import .ics file"
+            onChange={handleImport}
+          />
+        </div>
+
+        {transferMessage ? (
+          <Alert variant="success" role="status">
+            <CircleCheck aria-hidden="true" />
+            <AlertDescription>{transferMessage}</AlertDescription>
+          </Alert>
+        ) : null}
+        {transferError ? (
+          <Alert variant="destructive">
+            <TriangleAlert aria-hidden="true" />
+            <AlertDescription>{transferError}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {googleEvent ? (
+          <Alert variant="info">
+            <CalendarPlus aria-hidden="true" />
+            <AlertTitle>Event saved</AlertTitle>
+            <AlertDescription className="flex flex-col gap-2">
+              <span>Add “{googleEvent.title}” to Google Calendar too?</span>
               <div className="flex flex-wrap gap-2">
-                <a
-                  href={googleCalendarUrl(googleEvent, timeZone)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn(buttonVariants({ size: "sm" }), "h-9 gap-1.5")}
+                <Button
+                  size="sm"
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={googleCalendarUrl(googleEvent, timeZone)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
                 >
-                  <CalendarPlus aria-hidden="true" className="size-4" />
+                  <CalendarPlus aria-hidden="true" />
                   Open in Google Calendar
-                </a>
+                </Button>
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="h-9"
                   onClick={() => setGoogleEvent(null)}
                 >
                   Dismiss
                 </Button>
               </div>
-            </div>
-          ) : null}
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
-          {loading ? (
-            <div className="flex flex-col gap-3" aria-busy="true">
-              <div className="h-[6.5rem] animate-pulse rounded-2xl bg-secondary motion-reduce:animate-none" />
-              <div className="h-[6.5rem] animate-pulse rounded-2xl bg-secondary motion-reduce:animate-none" />
-              <p className="sr-only">Loading events</p>
-            </div>
-          ) : failed ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-sm text-muted-foreground" role="alert">
+        {loading ? (
+          <div className="flex flex-col gap-3" aria-busy="true">
+            <Frame spacing="default">
+              <FramePanel className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-1/3" />
+                <Skeleton className="h-6 w-40" />
+              </FramePanel>
+            </Frame>
+            <Frame spacing="default">
+              <FramePanel className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/4" />
+              </FramePanel>
+            </Frame>
+            <p className="sr-only">Loading events</p>
+          </div>
+        ) : failed ? (
+          <div className="flex flex-col gap-3">
+            <Alert variant="destructive">
+              <AlertDescription>
                 We could not load your events. Check your connection and try again.
-              </p>
-              <Button
-                variant="outline"
-                className="self-start"
-                onClick={() => {
-                  upcomingQuery.refetch()
-                  pastQuery.refetch()
-                }}
-              >
-                Try again
-              </Button>
-            </div>
-          ) : (
-            <>
-              <section className="flex flex-col gap-4" aria-labelledby="upcoming-heading">
+              </AlertDescription>
+            </Alert>
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={() => {
+                upcomingQuery.refetch()
+                pastQuery.refetch()
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : (
+          <>
+            <section className="flex flex-col gap-3" aria-labelledby="upcoming-heading">
+              <div className="flex items-center gap-2">
                 <h2 id="upcoming-heading" className="text-sm font-semibold">
                   Upcoming
                 </h2>
-                {upcomingGroups.length === 0 ? (
-                  <p className="rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
-                    No upcoming events.
-                  </p>
+                <Badge variant="outline">{upcomingEvents.length}</Badge>
+              </div>
+              {upcomingGroups.length === 0 ? (
+                <Frame spacing="default">
+                  <FramePanel>
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <CalendarPlus />
+                        </EmptyMedia>
+                        <EmptyTitle>No upcoming events</EmptyTitle>
+                        <EmptyDescription>Create one or import an .ics file.</EmptyDescription>
+                      </EmptyHeader>
+                      <EmptyContent>
+                        <Button type="button" size="sm" onClick={openCreate}>
+                          New event
+                        </Button>
+                      </EmptyContent>
+                    </Empty>
+                  </FramePanel>
+                </Frame>
+              ) : (
+                upcomingGroups.map((group) => (
+                  <div key={group.day} className="flex flex-col gap-2">
+                    <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      {formatDayLabel(group.day, today)}
+                    </h3>
+                    <Frame spacing="default" stacked>
+                      {group.events.map((event) => renderEventCard(event, false))}
+                    </Frame>
+                  </div>
+                ))
+              )}
+              {upcomingDays < 360 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => setUpcomingDays((days) => Math.min(days + 30, 360))}
+                >
+                  Show more
+                </Button>
+              ) : null}
+            </section>
+
+            {pastEvents.length > 0 || pastDays > 30 ? (
+              <section
+                className="flex flex-col gap-3 border-t border-border pt-3"
+                aria-labelledby="past-heading"
+              >
+                <div className="flex items-center gap-2">
+                  <h2 id="past-heading" className="text-sm font-semibold">
+                    Past
+                  </h2>
+                  <Badge variant="outline">{pastEvents.length}</Badge>
+                </div>
+                {pastGroups.length === 0 ? (
+                  <Frame spacing="default">
+                    <FramePanel>
+                      <Empty>
+                        <EmptyHeader>
+                          <EmptyTitle>No past events in this range</EmptyTitle>
+                          <EmptyDescription>
+                            Expand the range to look further back.
+                          </EmptyDescription>
+                        </EmptyHeader>
+                        {pastDays < 360 ? (
+                          <EmptyContent>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setPastDays((days) => Math.min(days + 30, 360))}
+                            >
+                              Show older
+                            </Button>
+                          </EmptyContent>
+                        ) : null}
+                      </Empty>
+                    </FramePanel>
+                  </Frame>
                 ) : (
-                  upcomingGroups.map((group) => (
+                  pastGroups.map((group) => (
                     <div key={group.day} className="flex flex-col gap-2">
                       <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                         {formatDayLabel(group.day, today)}
                       </h3>
-                      <ul className="flex flex-col gap-3">
-                        {group.events.map((event) => renderEventCard(event, false))}
-                      </ul>
+                      <Frame spacing="default" stacked>
+                        {group.events.map((event) => renderEventCard(event, true))}
+                      </Frame>
                     </div>
                   ))
                 )}
-                {upcomingDays < 360 ? (
+                {pastDays < 360 && pastGroups.length > 0 ? (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-9 self-start"
-                    onClick={() => setUpcomingDays((days) => Math.min(days + 30, 360))}
+                    className="self-start"
+                    onClick={() => setPastDays((days) => Math.min(days + 30, 360))}
                   >
                     Show more
                   </Button>
                 ) : null}
               </section>
-
-              {pastEvents.length > 0 || pastDays > 30 ? (
-                <section
-                  className="flex flex-col gap-4 border-t border-border pt-4"
-                  aria-labelledby="past-heading"
-                >
-                  <h2 id="past-heading" className="text-sm font-semibold">
-                    Past
-                  </h2>
-                  {pastGroups.length === 0 ? (
-                    <p className="rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
-                      No past events in this range.
-                    </p>
-                  ) : (
-                    pastGroups.map((group) => (
-                      <div key={group.day} className="flex flex-col gap-2">
-                        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                          {formatDayLabel(group.day, today)}
-                        </h3>
-                        <ul className="flex flex-col gap-3">
-                          {group.events.map((event) => renderEventCard(event, true))}
-                        </ul>
-                      </div>
-                    ))
-                  )}
-                  {pastDays < 360 ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-9 self-start"
-                      onClick={() => setPastDays((days) => Math.min(days + 30, 360))}
-                    >
-                      Show more
-                    </Button>
-                  ) : null}
-                </section>
-              ) : null}
-            </>
-          )}
-        </div>
+            ) : null}
+          </>
+        )}
       </main>
 
       <EventFormDialog

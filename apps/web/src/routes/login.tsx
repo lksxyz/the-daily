@@ -1,8 +1,25 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Field, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import { authClient } from "@/lib/auth-client"
 import { getTurnstileToken } from "@/lib/turnstile"
 
@@ -10,12 +27,9 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 })
 
-const inputClass =
-  "h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-
 function GoogleIcon() {
   return (
-    <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24">
+    <svg aria-hidden="true" viewBox="0 0 24 24">
       <path
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
         fill="#4285F4"
@@ -40,9 +54,11 @@ function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [emailPending, setEmailPending] = useState(false)
   const [googlePending, setGooglePending] = useState(false)
+  const pending = emailPending || googlePending
 
   async function signInWithGoogle() {
     setError(null)
@@ -94,83 +110,125 @@ function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-svh flex-col px-5 py-4">
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col">
-        <header className="flex items-center justify-between">
-          <Link className="text-sm font-semibold tracking-tight" to="/">
-            The Daily Mi
-          </Link>
-          <Link
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-            to="/"
-          >
-            Back home
-          </Link>
-        </header>
+    <main className="flex min-h-svh flex-col bg-muted/30">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-4">
+        <Link className="flex items-center gap-2 text-sm font-semibold tracking-tight" to="/">
+          <img
+            src="/apple-touch-icon.png"
+            alt=""
+            width={24}
+            height={24}
+            className="size-6 shrink-0"
+          />
+          <span>The Daily Mi</span>
+        </Link>
+        <Link
+          className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          to="/"
+        >
+          Back home
+        </Link>
+      </header>
 
-        <div className="flex flex-1 items-center justify-center py-4">
-          <Card className="w-full" size="sm">
-            <CardHeader>
-              <CardTitle>Sign in</CardTitle>
-              <CardDescription>One account, one private planner.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <form className="flex flex-col gap-3" onSubmit={signInWithEmail}>
-                <input
-                  aria-label="Email"
-                  autoComplete="email"
-                  className={inputClass}
-                  disabled={emailPending}
-                  name="email"
-                  placeholder="Email"
-                  required
-                  spellCheck={false}
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-                <input
-                  aria-label="Password"
-                  autoComplete="current-password"
-                  className={inputClass}
-                  disabled={emailPending}
-                  name="password"
-                  placeholder="Password"
-                  required
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-                <Button className="h-11 w-full" disabled={emailPending} type="submit">
-                  {emailPending ? "Signing in..." : "Sign in with email"}
-                </Button>
-              </form>
+      <div className="flex flex-1 items-center justify-center px-5 py-6 sm:py-10">
+        <Card className="w-full max-w-sm">
+          <CardHeader>
+            <CardTitle>Sign in</CardTitle>
+            <CardDescription>One account, one private planner.</CardDescription>
+          </CardHeader>
 
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                or
-                <span className="h-px flex-1 bg-border" />
-              </div>
+          <CardContent className="flex flex-col gap-4">
+            {error ? (
+              <Alert variant="destructive">
+                <AlertTitle>Could not sign in</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            ) : null}
 
-              <Button
-                className="h-11 w-full gap-2.5 border-[#dadce0] bg-white text-[#3c4043] hover:bg-[#f8f9fa] hover:text-[#202124] focus-visible:border-[#dadce0] focus-visible:ring-[#1a73e8]/25 dark:border-[#dadce0] dark:bg-white dark:text-[#3c4043] dark:hover:bg-[#f8f9fa] dark:hover:text-[#202124]"
-                disabled={googlePending}
-                onClick={signInWithGoogle}
-                type="button"
-                variant="outline"
-              >
-                <GoogleIcon />
-                {googlePending ? "Signing in..." : "Sign in with Google"}
+            <form className="flex flex-col gap-4" onSubmit={signInWithEmail} aria-busy={pending}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="email">Email</FieldLabel>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="name@example.com"
+                    required
+                    spellCheck={false}
+                    disabled={pending}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                  <InputGroup>
+                    <InputGroupInput
+                      id="password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder="Password"
+                      required
+                      disabled={pending}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupButton
+                        type="button"
+                        size="icon-sm"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        disabled={pending}
+                        onClick={() => setShowPassword((visible) => !visible)}
+                      >
+                        {showPassword ? (
+                          <EyeOffIcon aria-hidden="true" />
+                        ) : (
+                          <EyeIcon aria-hidden="true" />
+                        )}
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  </InputGroup>
+                </Field>
+              </FieldGroup>
+
+              <Button className="w-full" type="submit" disabled={pending}>
+                {emailPending ? "Signing in..." : "Sign in with email"}
               </Button>
+            </form>
 
-              {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {error}
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
-        </div>
+            <FieldSeparator className="text-xs">Or continue with</FieldSeparator>
+
+            <Button
+              className="w-full"
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={signInWithGoogle}
+            >
+              <GoogleIcon />
+              {googlePending ? "Signing in..." : "Continue with Google"}
+            </Button>
+          </CardContent>
+
+          <CardFooter>
+            <p className="w-full text-center text-xs text-muted-foreground">
+              Not sure yet?{" "}
+              <Link
+                className="underline underline-offset-4 transition-colors hover:text-foreground"
+                to="/"
+                hash="how-it-works"
+              >
+                See how a day works
+              </Link>
+            </p>
+          </CardFooter>
+        </Card>
       </div>
     </main>
   )
