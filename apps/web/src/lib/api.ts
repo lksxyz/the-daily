@@ -1,3 +1,5 @@
+import { getPlannerTimeZone } from "@/lib/timezone"
+
 export type TodoView = {
   id: string
   title: string
@@ -134,7 +136,7 @@ export class ApiError extends Error {
 }
 
 function timeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+  return getPlannerTimeZone()
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

@@ -2,7 +2,7 @@ import { Dialog } from "@base-ui/react/dialog"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { CalendarPlus, Download, MapPin, Pencil, Plus, Trash2, Upload, X } from "lucide-react"
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { cn } from "cn"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -17,6 +17,14 @@ import {
   type EventPatch,
   type EventView,
 } from "@/lib/api"
+import {
+  dateInTimeZone,
+  instantFromLocalDateTime,
+  localDateTimeInTimeZone,
+  nextHourSlotInTimeZone,
+  todayInTimeZone,
+  useTimeZone,
+} from "@/lib/timezone"
 
 export const Route = createFileRoute("/app/event")({
   component: EventPage,
@@ -24,12 +32,6 @@ export const Route = createFileRoute("/app/event")({
 
 const inputClass =
   "h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-
-const timeFormatter = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-})
 
 const dayFormatter = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -44,16 +46,8 @@ const shortDateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 })
 
-const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-
 function pad2(value: number): string {
   return String(value).padStart(2, "0")
-}
-
-function currentToday(): string {
-  const date = new Date()
-
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 }
 
 function addDays(day: string, days: number): string {
@@ -63,49 +57,23 @@ function addDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
-function parseDay(day: string): Date {
-  const [year, month, date] = day.split("-").map(Number)
-
-  return new Date(year, month - 1, date)
-}
-
-function localDateValue(date: Date): string {
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
-}
-
-function dateTimeLocalValue(date: Date): string {
-  return `${localDateValue(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`
-}
-
-function toDateTimeInput(iso: string): string {
-  return dateTimeLocalValue(new Date(iso))
-}
-
-function nextSlot(): { startsAt: string; endsAt: string } {
-  const start = new Date()
-  start.setMinutes(0, 0, 0)
-  start.setHours(start.getHours() + 1)
-  const end = new Date(start.getTime() + 60 * 60 * 1000)
-
-  return { startsAt: dateTimeLocalValue(start), endsAt: dateTimeLocalValue(end) }
-}
-
-function eventStartDay(event: EventView): string {
+function eventStartDay(event: EventView, timeZone: string): string {
   if (event.isAllDay) {
     return event.startDate ?? ""
   }
 
-  return event.startsAt ? localDateValue(new Date(event.startsAt)) : ""
+  return event.startsAt ? dateInTimeZone(new Date(event.startsAt), timeZone) : ""
 }
 
-function eventEnded(event: EventView, today: string): boolean {
+function eventEnded(event: EventView, today: string, timeZone: string): boolean {
   if (event.isAllDay) {
     return (event.endDate ?? event.startDate ?? "") <= today
   }
 
   const end = event.endsAt ? new Date(event.endsAt).getTime() : Number.NaN
+  const todayStart = new Date(instantFromLocalDateTime(`${today}T00:00`, timeZone)).getTime()
 
-  return Number.isFinite(end) && end <= parseDay(today).getTime()
+  return Number.isFinite(end) && end <= todayStart
 }
 
 function formatDayLabel(day: string, today: string): string {
@@ -128,7 +96,7 @@ function formatShortDate(day: string): string {
   return shortDateFormatter.format(new Date(`${day}T00:00:00Z`))
 }
 
-function formatEventWhen(event: EventView): string {
+function formatEventWhen(event: EventView, timeZone: string): string {
   if (event.isAllDay) {
     const startDate = event.startDate ?? ""
     const endDate = event.endDate ? addDays(event.endDate, -1) : startDate
@@ -148,10 +116,16 @@ function formatEventWhen(event: EventView): string {
 
   const start = new Date(event.startsAt)
   const end = event.endsAt ? new Date(event.endsAt) : start
-  const startDay = localDateValue(start)
-  const endDay = localDateValue(end)
-  const startLabel = timeFormatter.format(start)
-  const endLabel = timeFormatter.format(end)
+  const startDay = dateInTimeZone(start, timeZone)
+  const endDay = dateInTimeZone(end, timeZone)
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  })
+  const startLabel = formatter.format(start)
+  const endLabel = formatter.format(end)
 
   if (startDay !== endDay) {
     return `${startLabel} – ${formatShortDate(endDay)} ${endLabel}`
@@ -198,11 +172,16 @@ type EventGroup = {
   events: EventView[]
 }
 
-function groupEvents(events: EventView[], today: string, order: "asc" | "desc"): EventGroup[] {
+function groupEvents(
+  events: EventView[],
+  today: string,
+  order: "asc" | "desc",
+  timeZone: string
+): EventGroup[] {
   const groups = new Map<string, EventView[]>()
 
   for (const event of events) {
-    const startDay = eventStartDay(event)
+    const startDay = eventStartDay(event, timeZone)
     const day = order === "asc" && startDay < today ? today : startDay
     const group = groups.get(day)
 
@@ -234,9 +213,14 @@ function groupEvents(events: EventView[], today: string, order: "asc" | "desc"):
 
 function EventPage() {
   const queryClient = useQueryClient()
-  const [today] = useState(currentToday)
+  const { timeZone, ensureStoredTimeZone } = useTimeZone()
+  const today = todayInTimeZone(timeZone)
   const tomorrow = addDays(today, 1)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    ensureStoredTimeZone()
+  }, [ensureStoredTimeZone])
 
   const [upcomingDays, setUpcomingDays] = useState(30)
   const [pastDays, setPastDays] = useState(30)
@@ -266,11 +250,11 @@ function EventPage() {
   const pastTo = addDays(today, -1)
 
   const upcomingQuery = useQuery({
-    queryKey: ["events", "upcoming", upcomingFrom, upcomingTo],
+    queryKey: ["events", "upcoming", timeZone, upcomingFrom, upcomingTo],
     queryFn: () => listEvents(upcomingFrom, upcomingTo),
   })
   const pastQuery = useQuery({
-    queryKey: ["events", "past", pastFrom, pastTo],
+    queryKey: ["events", "past", timeZone, pastFrom, pastTo],
     queryFn: () => listEvents(pastFrom, pastTo),
   })
 
@@ -316,17 +300,21 @@ function EventPage() {
     },
   })
 
-  const upcomingEvents = (upcomingQuery.data ?? []).filter((event) => !eventEnded(event, today))
-  const pastEvents = (pastQuery.data ?? []).filter((event) => eventEnded(event, today))
-  const upcomingGroups = groupEvents(upcomingEvents, today, "asc")
-  const pastGroups = groupEvents(pastEvents, today, "desc")
+  const upcomingEvents = (upcomingQuery.data ?? []).filter(
+    (event) => !eventEnded(event, today, timeZone)
+  )
+  const pastEvents = (pastQuery.data ?? []).filter((event) => eventEnded(event, today, timeZone))
+  const upcomingGroups = groupEvents(upcomingEvents, today, "asc", timeZone)
+  const pastGroups = groupEvents(pastEvents, today, "desc", timeZone)
   const loading = upcomingQuery.isPending || pastQuery.isPending
   const failed = upcomingQuery.isError || pastQuery.isError
   const canEditTime =
-    !editing || eventStartDay(editing) === today || eventStartDay(editing) === tomorrow
+    !editing ||
+    eventStartDay(editing, timeZone) === today ||
+    eventStartDay(editing, timeZone) === tomorrow
 
   function openCreate() {
-    const slot = nextSlot()
+    const slot = nextHourSlotInTimeZone(timeZone)
     setEditing(null)
     setTitle("")
     setIsAllDay(false)
@@ -346,8 +334,8 @@ function EventPage() {
     setIsAllDay(event.isAllDay)
     setStartDate(event.startDate ?? today)
     setEndDateInclusive(event.endDate ? addDays(event.endDate, -1) : (event.startDate ?? today))
-    setStartsAt(event.startsAt ? toDateTimeInput(event.startsAt) : "")
-    setEndsAt(event.endsAt ? toDateTimeInput(event.endsAt) : "")
+    setStartsAt(event.startsAt ? localDateTimeInTimeZone(event.startsAt, timeZone) : "")
+    setEndsAt(event.endsAt ? localDateTimeInTimeZone(event.endsAt, timeZone) : "")
     setLocation(event.location ?? "")
     setNotes(event.notes ?? "")
     setFormError(null)
@@ -399,20 +387,23 @@ function EventPage() {
           return
         }
 
-        const start = new Date(startsAt)
-        const end = new Date(endsAt)
+        let startIso: string
+        let endIso: string
 
-        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        try {
+          startIso = instantFromLocalDateTime(startsAt, timeZone)
+          endIso = instantFromLocalDateTime(endsAt, timeZone)
+        } catch {
           setFormError("Pick a valid start and end time.")
           return
         }
 
-        if (end <= start) {
+        if (new Date(endIso) <= new Date(startIso)) {
           setFormError("End time must be after start time.")
           return
         }
 
-        const startDay = localDateValue(start)
+        const startDay = startsAt.slice(0, 10)
 
         if (startDay !== today && startDay !== tomorrow) {
           setFormError("Events can start Today or Tomorrow.")
@@ -422,14 +413,14 @@ function EventPage() {
         input = {
           title: trimmedTitle,
           isAllDay: false,
-          startsAt: start.toISOString(),
-          endsAt: end.toISOString(),
+          startsAt: startIso,
+          endsAt: endIso,
           location: locationValue,
           notes: notesValue,
         }
         patch.isAllDay = false
-        patch.startsAt = start.toISOString()
-        patch.endsAt = end.toISOString()
+        patch.startsAt = startIso
+        patch.endsAt = endIso
       }
     }
 
@@ -502,7 +493,7 @@ function EventPage() {
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-base leading-snug font-medium break-words">{event.title}</p>
-          <p className="text-sm text-muted-foreground">{formatEventWhen(event)}</p>
+          <p className="text-sm text-muted-foreground">{formatEventWhen(event, timeZone)}</p>
           {event.location ? (
             <p className="inline-flex items-start gap-1 text-sm break-words text-muted-foreground">
               <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -517,7 +508,7 @@ function EventPage() {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <a
-            href={googleCalendarUrl(event, browserTimeZone)}
+            href={googleCalendarUrl(event, timeZone)}
             target="_blank"
             rel="noreferrer"
             className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 gap-1.5")}
@@ -633,7 +624,7 @@ function EventPage() {
               </p>
               <div className="flex flex-wrap gap-2">
                 <a
-                  href={googleCalendarUrl(googleEvent, browserTimeZone)}
+                  href={googleCalendarUrl(googleEvent, timeZone)}
                   target="_blank"
                   rel="noreferrer"
                   className={cn(buttonVariants({ size: "sm" }), "h-9 gap-1.5")}
@@ -777,7 +768,7 @@ function EventPage() {
                 {editing ? "Edit event" : "New event"}
               </Dialog.Title>
               <Dialog.Description className="mt-1 pr-10 text-base text-muted-foreground">
-                Times use your local timezone ({browserTimeZone}).
+                Times use your planner timezone ({timeZone}).
               </Dialog.Description>
               <form className="mt-5 flex min-h-0 flex-1 flex-col" onSubmit={saveEvent}>
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pr-1">

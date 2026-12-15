@@ -1,7 +1,7 @@
-import { useState } from "react"
 import { cn } from "cn"
 
 import { useDaySelection } from "@/lib/day-selection"
+import { todayInTimeZone, useTimeZone } from "@/lib/timezone"
 
 const weekdayLetters = ["M", "T", "W", "T", "F", "S", "S"]
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -15,13 +15,10 @@ function dateValue(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 }
 
-function currentDateValue(): string {
-  return dateValue(new Date())
-}
-
 export function WeekStrip() {
   const { date, setDate } = useDaySelection()
-  const [todayValue] = useState(currentDateValue)
+  const { timeZone } = useTimeZone()
+  const todayValue = todayInTimeZone(timeZone)
   const selectedValue = date ?? todayValue
   const [year, month, day] = selectedValue.split("-").map(Number)
   const selectedDate = new Date(year, month - 1, day)

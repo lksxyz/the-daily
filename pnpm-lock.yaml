@@ -285,6 +285,9 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      temporal-polyfill:
+        specifier: ^1.0.9
+        version: 1.0.9
       tw-animate-css:
         specifier: ^1.4.0
         version: 1.4.0

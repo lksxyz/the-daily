@@ -5,6 +5,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { useDaySelection } from "@/lib/day-selection"
+import { todayInTimeZone, useTimeZone } from "@/lib/timezone"
 
 const weekdays = ["M", "T", "W", "T", "F", "S", "S"]
 
@@ -25,12 +26,6 @@ function pad(value: number): string {
   return String(value).padStart(2, "0")
 }
 
-function currentToday(): string {
-  const now = new Date()
-
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 function shiftMonth(month: string, delta: number): string {
   const [year, monthNumber] = month.split("-").map(Number)
   const shifted = new Date(Date.UTC(year, monthNumber - 1 + delta, 1))
@@ -40,8 +35,9 @@ function shiftMonth(month: string, delta: number): string {
 
 export function DayPicker() {
   const { date, setDate } = useDaySelection()
+  const { timeZone } = useTimeZone()
   const [open, setOpen] = useState(false)
-  const [today] = useState(currentToday)
+  const today = todayInTimeZone(timeZone)
   const selected = date ?? today
   const [month, setMonth] = useState(() => selected.slice(0, 7))
 
