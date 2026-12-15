@@ -5,6 +5,21 @@
 [build.environment]
   NODE_VERSION = "24"
 
+[[redirects]]
+  from = "/app"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/app/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/login"
+  to = "/index.html"
+  status = 200
+
 [dev]
   command = "pnpm --filter @the-daily/web dev"
   framework = "#custom"
