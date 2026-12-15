@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.server.json && pnpm --filter @the-daily/web typecheck",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:apply": "pnpm --filter @the-daily/web exec netlify database migrations apply",
+    "db:apply": "node scripts/db-apply.mjs",
     "prepare": "lefthook install"
   },
   "dependencies": {
@@ -19,7 +19,9 @@
     "@the-daily/db": "workspace:*",
     "better-auth": "1.7.30",
     "drizzle-orm": "1.0.0-beta.22",
+    "node-ical": "^0.27.7",
     "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -1,4 +1,15 @@
-import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  index,
+  date,
+  smallint,
+  unique,
+  check,
+} from "drizzle-orm/pg-core"
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -70,4 +81,111 @@ export const verification = pgTable(
       .notNull(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)]
+)
+
+const domainTimestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+}
+
+export const todos = pgTable(
+  "todos",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    title: text("title").notNull(),
+    note: text("note"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    ...domainTimestamps,
+  },
+  (table) => [index("todos_user_day_idx").on(table.userId, table.day)]
+)
+
+export const habits = pgTable(
+  "habits",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    ...domainTimestamps,
+  },
+  (table) => [index("habits_user_idx").on(table.userId)]
+)
+
+export const habitVersions = pgTable(
+  "habit_versions",
+  {
+    id: text("id").primaryKey(),
+    habitId: text("habit_id")
+      .notNull()
+      .references(() => habits.id, { onDelete: "cascade" }),
+    effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
+    weekdays: smallint("weekdays").notNull(),
+    archived: boolean("archived").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique("habit_versions_habit_effective_unique").on(table.habitId, table.effectiveFrom),
+    index("habit_versions_habit_idx").on(table.habitId),
+    check("habit_versions_weekdays_range", sql`${table.weekdays} between 0 and 127`),
+  ]
+)
+
+export const habitTicks = pgTable(
+  "habit_ticks",
+  {
+    id: text("id").primaryKey(),
+    habitId: text("habit_id")
+      .notNull()
+      .references(() => habits.id, { onDelete: "cascade" }),
+    occurrenceDate: date("occurrence_date", { mode: "string" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [unique("habit_ticks_habit_date_unique").on(table.habitId, table.occurrenceDate)]
+)
+
+export const events = pgTable(
+  "events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sourceUid: text("source_uid").notNull(),
+    sourceRecurrenceId: text("source_recurrence_id"),
+    title: text("title").notNull(),
+    isAllDay: boolean("is_all_day").default(false).notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    startDate: date("start_date", { mode: "string" }),
+    endDate: date("end_date", { mode: "string" }),
+    location: text("location"),
+    notes: text("notes"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...domainTimestamps,
+  },
+  (table) => [
+    unique("events_identity_unique")
+      .on(table.userId, table.sourceUid, table.sourceRecurrenceId)
+      .nullsNotDistinct(),
+    index("events_user_starts_at_idx").on(table.userId, table.startsAt),
+    index("events_user_start_date_idx").on(table.userId, table.startDate),
+    index("events_user_deleted_idx").on(table.userId, table.deletedAt),
+    check(
+      "events_shape_check",
+      sql`(
+        (${table.isAllDay} and ${table.startDate} is not null and ${table.endDate} is not null and ${table.startsAt} is null and ${table.endsAt} is null)
+        or
+        (not ${table.isAllDay} and ${table.startDate} is null and ${table.endDate} is null and ${table.startsAt} is not null and ${table.endsAt} is not null)
+      )`
+    ),
+  ]
 )
