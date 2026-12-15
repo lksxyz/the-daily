@@ -9,8 +9,12 @@ The calendar day in the user's local time, from one local midnight to the next; 
 _Avoid_: Date, schedule
 
 **Today**:
-The Day the planner is currently showing; the only Day a Todo can exist in.
+The actual current calendar Day in the user's local time; the only Day whose Todos are writable.
 _Avoid_: Current day, now
+
+**Selected Day**:
+The Day the planner is currently showing, either Today or a Past Day.
+_Avoid_: Current day, active date
 
 **Tomorrow**:
 The Day after Today; its Events are previewed and edited inline.
@@ -23,6 +27,10 @@ _Avoid_: History, archive
 **Todo**:
 A commitment bound to one Day; unfinished at day end means Missed, never rescheduled.
 _Avoid_: Task, to-do item, backlog item
+
+**Pomodoro**:
+A 25-minute focus interval attached to one Todo in Today, followed by a 5-minute break; one is active at a time.
+_Avoid_: Focus timer, timer session
 
 **Habit**:
 A commitment recurring on a weekly schedule; it occurs only on scheduled Days, and each Occurrence is ticked or missed.

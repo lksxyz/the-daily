@@ -5,6 +5,7 @@ import { DayPicker } from "@/components/day-picker"
 import { WeekStrip } from "@/components/week-strip"
 import { authClient } from "@/lib/auth-client"
 import { DaySelectionProvider } from "@/lib/day-selection"
+import { PomodoroProvider } from "@/lib/pomodoro"
 
 export const Route = createFileRoute("/app")({
   beforeLoad: async () => {
@@ -24,19 +25,21 @@ function AppLayout() {
 
   return (
     <DaySelectionProvider>
-      <div className="flex h-dvh flex-col overflow-hidden">
-        <header className="z-30 flex shrink-0 items-center gap-2 bg-background p-4">
-          <DayPicker />
-          <WeekStrip />
-        </header>
-        <div
-          key={pathname}
-          className="page-enter flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
-        >
-          <Outlet />
+      <PomodoroProvider>
+        <div className="flex h-dvh flex-col overflow-hidden">
+          <header className="z-30 flex shrink-0 items-center gap-2 bg-background p-4">
+            <DayPicker />
+            <WeekStrip />
+          </header>
+          <div
+            key={pathname}
+            className="page-enter flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+          >
+            <Outlet />
+          </div>
+          <BottomNav />
         </div>
-        <BottomNav />
-      </div>
+      </PomodoroProvider>
     </DaySelectionProvider>
   )
 }
