@@ -5,11 +5,15 @@ A personal daily planner: one day, one timeline, three kinds of commitment.
 ## Language
 
 **Day**:
-The calendar day in the user's local time, from one local midnight to the next; it owns its Todos and bounds the Timeline.
+The calendar day in the Planner Timezone, from one local midnight to the next; it owns its Todos and bounds the Timeline.
 _Avoid_: Date, schedule
 
+**Planner Timezone**:
+The IANA timezone that defines Today and renders times across the planner; detected from the browser on the first Events visit, stored locally, and editable in Setting.
+_Avoid_: Local timezone, timezone setting
+
 **Today**:
-The actual current calendar Day in the user's local time; the only Day whose Todos are writable.
+The actual current calendar Day in the Planner Timezone; the only Day whose Todos are writable.
 _Avoid_: Current day, now
 
 **Selected Day**:
