@@ -5,7 +5,7 @@ import { errorResponse, HttpError, json, readJson } from "./lib/http.ts"
 import { requireUserId } from "./lib/session.ts"
 import { isDay, timezoneFromRequest } from "./lib/time.ts"
 import { getDay } from "./services/day.ts"
-import { createEvent, deleteEvent, updateEvent } from "./services/events.ts"
+import { createEvent, deleteEvent, listEventsInRange, updateEvent } from "./services/events.ts"
 import {
   archiveHabit,
   createHabit,
@@ -124,6 +124,17 @@ export async function routeRequest(
       await deleteHabit(userId, id)
       return noContent()
     }
+  }
+
+  if (method === "GET" && path === "/api/events") {
+    return json(
+      await listEventsInRange(
+        userId,
+        timeZone,
+        url.searchParams.get("from"),
+        url.searchParams.get("to")
+      )
+    )
   }
 
   if (method === "POST" && path === "/api/events/import") {

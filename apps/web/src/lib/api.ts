@@ -256,6 +256,12 @@ export function deleteEvent(id: string): Promise<void> {
   return request(`/api/events/${encodeURIComponent(id)}`, { method: "DELETE" })
 }
 
+export function listEvents(from: string, to: string): Promise<EventView[]> {
+  const params = new URLSearchParams({ from, to })
+
+  return request(`/api/events?${params.toString()}`)
+}
+
 export function importEvents(file: File): Promise<ImportResult> {
   const form = new FormData()
   form.append("file", file)

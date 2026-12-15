@@ -98,6 +98,58 @@ export async function listEventsForDay(
   return rows.map(toView)
 }
 
+export async function listEventsInRange(
+  userId: string,
+  timeZone: string,
+  fromValue?: string | null,
+  toValue?: string | null
+): Promise<EventView[]> {
+  const today = todayIn(timeZone)
+  const from = fromValue ?? addDays(today, -30)
+  const to = toValue ?? addDays(today, 30)
+
+  if (!isDay(from)) {
+    throw new HttpError(400, "from must be a YYYY-MM-DD date")
+  }
+
+  if (!isDay(to)) {
+    throw new HttpError(400, "to must be a YYYY-MM-DD date")
+  }
+
+  if (from > to) {
+    throw new HttpError(400, "from must be before or on to")
+  }
+
+  const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
+
+  if (span > 366) {
+    throw new HttpError(400, "Event range cannot exceed 366 days")
+  }
+
+  const fromBound = dayBounds(from, timeZone).start
+  const toBound = dayBounds(addDays(to, 1), timeZone).start
+  const rows = await db
+    .select()
+    .from(events)
+    .where(
+      and(
+        eq(events.userId, userId),
+        isNull(events.deletedAt),
+        or(
+          and(
+            eq(events.isAllDay, false),
+            lt(events.startsAt, toBound),
+            gt(events.endsAt, fromBound)
+          ),
+          and(eq(events.isAllDay, true), lte(events.startDate, to), gt(events.endDate, from))
+        )
+      )
+    )
+    .orderBy(asc(events.startsAt), asc(events.startDate))
+
+  return rows.map(toView)
+}
+
 async function getEventRow(userId: string, id: string): Promise<EventRow> {
   const [row] = await db
     .select()

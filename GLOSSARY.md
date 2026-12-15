@@ -72,6 +72,10 @@ _Avoid_: Run, chain
 A calendar entry with a start and end instant (or an all-day date span), owned by the app; it may be imported from .ics or created in the app.
 _Avoid_: Appointment, meeting, calendar item
 
+**Google Calendar handoff**:
+A prefilled Google Calendar draft mirroring an Event; the user still saves it in Google Calendar, and the two copies remain independent.
+_Avoid_: Google sync, calendar mirror
+
 **Timeline**:
 The Day's single view: timed Events in an hour grid; all-day Events, Todos, and Habits in an untimed strip.
 _Avoid_: Agenda, schedule, calendar view
