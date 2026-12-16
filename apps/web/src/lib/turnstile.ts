@@ -33,6 +33,49 @@ let pending: {
   timeoutId: number
 } | null = null
 let tokenQueue: Promise<unknown> = Promise.resolve()
+let overlay: HTMLDivElement | null = null
+let widgetHost: HTMLDivElement | null = null
+
+function ensureOverlay() {
+  if (overlay && widgetHost) {
+    return widgetHost
+  }
+
+  overlay = document.createElement("div")
+  overlay.setAttribute("role", "dialog")
+  overlay.setAttribute("aria-modal", "true")
+  overlay.setAttribute("aria-label", "Security check")
+  overlay.className =
+    "fixed inset-0 z-100 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+
+  const panel = document.createElement("div")
+  panel.className =
+    "flex w-full max-w-xs flex-col items-center gap-3 rounded-xl border bg-card p-6 text-center shadow-lg"
+
+  const title = document.createElement("p")
+  title.className = "text-sm font-medium"
+  title.textContent = "Security check"
+
+  const hint = document.createElement("p")
+  hint.className = "text-xs text-muted-foreground"
+  hint.textContent = "Complete the Cloudflare check to continue."
+
+  widgetHost = document.createElement("div")
+  widgetHost.id = "cf-turnstile"
+  widgetHost.className = "flex min-h-[65px] items-center justify-center"
+
+  panel.append(title, hint, widgetHost)
+  overlay.append(panel)
+  document.body.appendChild(overlay)
+
+  return widgetHost
+}
+
+function setOverlayVisible(visible: boolean) {
+  if (overlay) {
+    overlay.style.display = visible ? "flex" : "none"
+  }
+}
 
 function settle(token: string | null) {
   const current = pending
@@ -43,6 +86,7 @@ function settle(token: string | null) {
 
   pending = null
   window.clearTimeout(current.timeoutId)
+  setOverlayVisible(false)
 
   if (token) {
     current.resolve(token)
@@ -87,13 +131,7 @@ async function ensureWidget(api: TurnstileApi): Promise<string> {
     return widgetId
   }
 
-  const container = document.createElement("div")
-  container.id = "cf-turnstile"
-  container.style.position = "fixed"
-  container.style.right = "0"
-  container.style.bottom = "0"
-  container.style.zIndex = "50"
-  document.body.appendChild(container)
+  const container = ensureOverlay()
 
   widgetId = api.render(container, {
     sitekey: SITE_KEY,
@@ -121,11 +159,13 @@ async function requestToken(): Promise<string | null> {
     api.reset(id)
   }
   hasExecuted = true
+  setOverlayVisible(true)
 
   return new Promise((resolve, reject) => {
     const timeoutId = window.setTimeout(() => {
       if (pending?.timeoutId === timeoutId) {
         pending = null
+        setOverlayVisible(false)
         reject(new Error("Captcha timed out"))
       }
     }, 20_000)

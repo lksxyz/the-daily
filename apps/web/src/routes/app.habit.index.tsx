@@ -378,7 +378,7 @@ function HabitPage() {
                             <Check aria-hidden="true" className="opacity-30" />
                           )}
                         </Button>
-                        <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <p className="text-sm leading-snug font-medium break-words">
                             {habit.name}
                           </p>
@@ -408,7 +408,7 @@ function HabitPage() {
                         ) : null}
                         <ChevronRight
                           aria-hidden="true"
-                          className="relative z-10 size-4 shrink-0 text-muted-foreground"
+                          className="size-4 shrink-0 text-muted-foreground"
                         />
                       </div>
                     </FramePanel>
@@ -439,7 +439,7 @@ function HabitPage() {
                             aria-label={`Open ${habit.name}`}
                             className="absolute inset-0 z-0 transition-colors hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                           />
-                          <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <p className="text-sm leading-snug font-medium break-words">
                               {habit.name}
                             </p>
