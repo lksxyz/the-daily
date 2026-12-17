@@ -19,7 +19,7 @@ export type DaySummary = {
   total: number
 }
 
-function formatHeading(day: string, withYear: boolean): string {
+export function formatDayHeading(day: string, withYear: boolean): string {
   const date = new Date(`${day}T00:00:00Z`)
   const weekday = new Intl.DateTimeFormat("en-GB", {
     weekday: "long",
@@ -104,7 +104,7 @@ export function summarizeDay(day: DayView, now: number): DaySummary {
     })
   }
 
-  const heading = formatHeading(day.date, day.date.slice(0, 4) !== day.today.slice(0, 4))
+  const heading = formatDayHeading(day.date, day.date.slice(0, 4) !== day.today.slice(0, 4))
 
   if (total === 0) {
     const fallback = day.isPast

@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
 import { CalendarContentTrigger, CalendarSidebar } from "@/components/calendar-sidebar"
+import { PomodoroCard } from "@/components/pomodoro-card"
 import { authClient } from "@/lib/auth-client"
 import { DaySelectionProvider } from "@/lib/day-selection"
-import { PomodoroProvider } from "@/lib/pomodoro"
+import { PomodoroProvider, usePomodoro } from "@/lib/pomodoro"
 import { TimeZoneProvider } from "@/lib/timezone"
 
 export const Route = createFileRoute("/app-v2")({
@@ -24,21 +25,34 @@ function AppLayout() {
     <TimeZoneProvider>
       <DaySelectionProvider>
         <PomodoroProvider>
-          <div className="flex h-dvh w-full overflow-hidden bg-muted/30">
-            <CalendarSidebar />
-            <div className="flex min-w-0 flex-1 justify-center">
-              <div className="flex h-dvh w-full max-w-screen-sm flex-col overflow-hidden bg-background">
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-                  <div className="p-3 pb-0 lg:hidden">
-                    <CalendarContentTrigger />
-                  </div>
-                  <Outlet />
-                </div>
-              </div>
-            </div>
-          </div>
+          <AppLayoutShell />
         </PomodoroProvider>
       </DaySelectionProvider>
     </TimeZoneProvider>
+  )
+}
+
+function AppLayoutShell() {
+  const { timer } = usePomodoro()
+
+  return (
+    <div className="flex h-dvh w-full overflow-hidden bg-muted/30">
+      <CalendarSidebar />
+      <div className="flex min-w-0 flex-1 justify-center">
+        <div className="flex h-dvh w-full max-w-screen-sm flex-col overflow-hidden bg-background">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            <div className="p-3 pb-0 lg:hidden">
+              <CalendarContentTrigger />
+            </div>
+            {timer ? (
+              <div className="px-5 pt-5">
+                <PomodoroCard />
+              </div>
+            ) : null}
+            <Outlet />
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

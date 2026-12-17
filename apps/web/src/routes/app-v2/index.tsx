@@ -60,7 +60,12 @@ function ItemPopover({
 }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger type="button" className={triggerClassName} aria-label={label}>
+      <PopoverTrigger
+        nativeButton={false}
+        render={<span />}
+        className={triggerClassName}
+        aria-label={label}
+      >
         {label}
         {punctuation ? <span aria-hidden="true">{punctuation}</span> : null}
       </PopoverTrigger>
@@ -247,7 +252,7 @@ function TimelinePage() {
   const isEmpty = summary.total === 0
 
   return (
-    <main className="flex flex-1 flex-col gap-4 p-3 pb-8 mt-6">
+    <main className="flex flex-1 flex-col gap-4 p-5">
       <section aria-labelledby="day-heading" className="flex flex-col gap-2">
         <h1
           id="day-heading"
@@ -259,7 +264,7 @@ function TimelinePage() {
           {summary.lines.map((line) => (
             <p
               key={line.label ?? line.items[0]?.text}
-              className="font-heading text-3xl leading-tight font-normal tracking-[-0.4px] break-words text-pretty"
+              className="font-heading text-4xl leading-tight font-normal tracking-[-0.4px] break-words text-pretty"
             >
               {line.kind ? (
                 <>
@@ -330,7 +335,7 @@ function TimelinePage() {
                             <div className="flex flex-col gap-2">
                               <Button
                                 type="button"
-                                size="sm"
+                                size="lg"
                                 variant={todo.completedAt ? "outline" : "default"}
                                 className="w-full justify-start"
                                 disabled={!day.isToday || todoPending}
@@ -348,7 +353,7 @@ function TimelinePage() {
                               {!todo.completedAt ? (
                                 <Button
                                   type="button"
-                                  size="sm"
+                                  size="lg"
                                   variant="outline"
                                   className="w-full justify-start"
                                   disabled={!day.isToday || todoPending || focusing}
@@ -384,7 +389,7 @@ function TimelinePage() {
                             </PopoverHeader>
                             <Button
                               type="button"
-                              size="sm"
+                              size="lg"
                               variant={habit.ticked ? "outline" : "default"}
                               className="w-full justify-start"
                               disabled={!day.isToday || habitPending}
@@ -426,7 +431,7 @@ function TimelinePage() {
                                   onClick={() => setOpenItemId(null)}
                                 />
                               }
-                              size="sm"
+                              size="lg"
                               variant="outline"
                               className="w-full justify-start"
                             >
@@ -435,7 +440,7 @@ function TimelinePage() {
                             </Button>
                           </ItemPopover>
                         ) : (
-                          <span className={triggerClassName}>{item.text}</span>
+                          <span className="text-foreground/[0.5216]">{item.text}</span>
                         )}
                         {connector}
                       </Fragment>

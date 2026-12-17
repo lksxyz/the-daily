@@ -1,10 +1,34 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
+import { Link, useNavigate } from "@tanstack/react-router"
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  House,
+  ListTodo,
+  LogOut,
+  Moon,
+  Repeat2,
+  Sun,
+} from "lucide-react"
 import { useState } from "react"
 import { cn } from "cn"
 
-import { Button } from "@/components/ui/button"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { authClient } from "@/lib/auth-client"
 import { useDaySelection } from "@/lib/day-selection"
+import { useTheme } from "@/lib/theme"
 import { todayInTimeZone, useTimeZone } from "@/lib/timezone"
 
 const weekdays = ["S", "M", "T", "W", "T", "F", "S"]
@@ -61,6 +85,121 @@ function formatHeading(value: string, todayValue: string): string {
     : headingWithYearFormatter.format(date)
 }
 
+function AppActions({ side }: { side: "right" | "bottom" }) {
+  const { theme, toggleTheme } = useTheme()
+  const navigate = useNavigate()
+  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+
+  async function signOut() {
+    setPending(true)
+
+    try {
+      await authClient.signOut()
+      setLogoutOpen(false)
+      await navigate({ to: "/login" })
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <TooltipProvider delay={300}>
+        <div className="flex items-center gap-1">
+          <Tooltip>
+            <TooltipTrigger
+              render={<Link to="/app-v2" aria-label="Home" />}
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
+            >
+              <House aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipContent side={side}>Home</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={theme === "dark" ? "Switch to light" : "Switch to dark"}
+                  onClick={toggleTheme}
+                />
+              }
+            >
+              {theme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+            </TooltipTrigger>
+            <TooltipContent side={side}>
+              {theme === "dark" ? "Switch to light" : "Switch to dark"}
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Log out"
+                  onClick={() => setLogoutOpen(true)}
+                />
+              }
+            >
+              <LogOut aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipContent side={side}>Log out</TooltipContent>
+          </Tooltip>
+        </div>
+      </TooltipProvider>
+
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Log out?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You will need to sign in again to access your planner.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={pending} onClick={signOut}>
+              {pending ? "Logging out..." : "Log out"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}
+
+const sidebarMenu = [
+  { to: "/app-v2/todo", label: "Todo", description: "Tasks for today", icon: ListTodo },
+  { to: "/app-v2/habit", label: "Habit", description: "Daily check-offs", icon: Repeat2 },
+  { to: "/app-v2/event", label: "Event", description: "Plans on calendar", icon: CalendarDays },
+] as const
+
+function SidebarMenu() {
+  return (
+    <nav aria-label="Sections" className="flex w-full flex-col gap-2">
+      {sidebarMenu.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          activeProps={{ className: "border-foreground/15 bg-muted", "aria-current": "page" }}
+          className="flex h-16 w-full flex-col items-start justify-center gap-0.5 rounded-2xl border border-border bg-transparent px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <span className="flex items-center gap-1.5">
+            <item.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span className="text-sm leading-none font-semibold text-foreground">{item.label}</span>
+          </span>
+          <span className="text-xs leading-tight text-muted-foreground">{item.description}</span>
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 function MonthGrid({
   monthCursor,
   selectedValue,
@@ -93,10 +232,10 @@ function MonthGrid({
   })
 
   return (
-    <div className="grid grid-cols-7 justify-items-center gap-y-1">
+    <div className="grid grid-cols-7 justify-items-center gap-y-1.5">
       {cells.map((cell, index) => {
         if (!cell) {
-          return <span key={`blank-${index}`} className="size-7" aria-hidden="true" />
+          return <span key={`blank-${index}`} className="size-9" aria-hidden="true" />
         }
 
         const isToday = cell.value === todayValue
@@ -107,7 +246,7 @@ function MonthGrid({
           <Button
             key={cell.value}
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             disabled={isFuture}
             aria-label={`${fullDateFormatter.format(cell.date)}${isToday ? " (today)" : ""}`}
@@ -115,7 +254,7 @@ function MonthGrid({
             aria-current={isToday ? "date" : undefined}
             onClick={() => onSelect(cell.value)}
             className={cn(
-              "tabular-nums",
+              "size-9 tabular-nums",
               isFuture
                 ? "text-foreground/[0.22] disabled:opacity-100"
                 : isToday
@@ -184,13 +323,20 @@ function CalendarPicker({ variant }: { variant: "sidebar" | "content" }) {
           </>
         )}
       </PopoverTrigger>
-      <PopoverContent side={side} align="start" sideOffset={8}>
+      <PopoverContent
+        side={side}
+        align="start"
+        sideOffset={8}
+        className="w-[22rem] max-w-[calc(100vw-1.5rem)]"
+      >
         <div className="flex items-center justify-between gap-2">
-          <PopoverTitle>{monthYearFormatter.format(parseDateValue(monthCursor))}</PopoverTitle>
+          <PopoverTitle className="text-base">
+            {monthYearFormatter.format(parseDateValue(monthCursor))}
+          </PopoverTitle>
           <div className="flex items-center gap-1">
             <Button
               type="button"
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               aria-label="Previous month"
               onClick={() => setMonthCursor((current) => shiftMonth(current, -1))}
@@ -199,7 +345,7 @@ function CalendarPicker({ variant }: { variant: "sidebar" | "content" }) {
             </Button>
             <Button
               type="button"
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               aria-label="Next month"
               disabled={monthCursor >= currentMonth}
@@ -210,7 +356,7 @@ function CalendarPicker({ variant }: { variant: "sidebar" | "content" }) {
           </div>
         </div>
         <div
-          className="grid grid-cols-7 justify-items-center text-center text-xs text-muted-foreground"
+          className="grid grid-cols-7 justify-items-center text-center text-sm text-muted-foreground"
           aria-hidden="true"
         >
           {weekdays.map((weekday, index) => (
@@ -233,12 +379,19 @@ function CalendarPicker({ variant }: { variant: "sidebar" | "content" }) {
 
 export function CalendarSidebar() {
   return (
-    <aside className="hidden w-40 shrink-0 flex-col items-center gap-2 border-r border-border bg-background p-3 lg:flex">
+    <aside className="hidden w-40 shrink-0 flex-col items-center gap-3 overflow-y-auto border-r border-border bg-background p-3 lg:flex">
+      <AppActions side="right" />
       <CalendarPicker variant="sidebar" />
+      <SidebarMenu />
     </aside>
   )
 }
 
 export function CalendarContentTrigger() {
-  return <CalendarPicker variant="content" />
+  return (
+    <div className="flex flex-col gap-2">
+      <AppActions side="bottom" />
+      <CalendarPicker variant="content" />
+    </div>
+  )
 }

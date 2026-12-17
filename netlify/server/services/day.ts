@@ -28,10 +28,6 @@ export async function getDay(
     throw new HttpError(400, "date must be a YYYY-MM-DD date")
   }
 
-  if (date > today) {
-    throw new HttpError(400, "Future Days are not available")
-  }
-
   const isToday = date === today
   const [todos, habits, events, tomorrowEvents] = await Promise.all([
     listTodos(userId, date, today),
