@@ -5,6 +5,9 @@ import { createRoot } from "react-dom/client"
 
 import { router } from "./router"
 
+// oxlint-disable-next-line import/no-unassigned-import -- loads font styles
+import "@fontsource-variable/plus-jakarta-sans"
+// oxlint-disable-next-line import/no-unassigned-import -- loads global styles
 import "./index.css"
 
 const root = document.getElementById("root")

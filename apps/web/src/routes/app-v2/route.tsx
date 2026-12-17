@@ -1,0 +1,44 @@
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
+
+import { CalendarContentTrigger, CalendarSidebar } from "@/components/calendar-sidebar"
+import { authClient } from "@/lib/auth-client"
+import { DaySelectionProvider } from "@/lib/day-selection"
+import { PomodoroProvider } from "@/lib/pomodoro"
+import { TimeZoneProvider } from "@/lib/timezone"
+
+export const Route = createFileRoute("/app-v2")({
+  beforeLoad: async () => {
+    const { data: session } = await authClient.getSession()
+
+    if (!session?.user) {
+      throw redirect({ to: "/login" })
+    }
+
+    return { user: session.user }
+  },
+  component: AppLayout,
+})
+
+function AppLayout() {
+  return (
+    <TimeZoneProvider>
+      <DaySelectionProvider>
+        <PomodoroProvider>
+          <div className="flex h-dvh w-full overflow-hidden bg-muted/30">
+            <CalendarSidebar />
+            <div className="flex min-w-0 flex-1 justify-center">
+              <div className="flex h-dvh w-full max-w-screen-sm flex-col overflow-hidden bg-background">
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+                  <div className="p-3 pb-0 lg:hidden">
+                    <CalendarContentTrigger />
+                  </div>
+                  <Outlet />
+                </div>
+              </div>
+            </div>
+          </div>
+        </PomodoroProvider>
+      </DaySelectionProvider>
+    </TimeZoneProvider>
+  )
+}

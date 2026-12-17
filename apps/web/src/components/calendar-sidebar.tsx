@@ -1,0 +1,244 @@
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
+import { useState } from "react"
+import { cn } from "cn"
+
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { useDaySelection } from "@/lib/day-selection"
+import { todayInTimeZone, useTimeZone } from "@/lib/timezone"
+
+const weekdays = ["S", "M", "T", "W", "T", "F", "S"]
+const monthShortFormatter = new Intl.DateTimeFormat("en-GB", { month: "short" })
+const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+})
+const fullDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+const headingFormatter = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+})
+const headingWithYearFormatter = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0")
+}
+
+function toDateValue(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+}
+
+function parseDateValue(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number)
+  return new Date(year, month - 1, day)
+}
+
+function startOfMonthValue(value: string): string {
+  const [year, month] = value.split("-").map(Number)
+  return `${year}-${pad2(month)}-01`
+}
+
+function shiftMonth(value: string, delta: number): string {
+  const [year, month] = value.split("-").map(Number)
+  return toDateValue(new Date(year, month - 1 + delta, 1))
+}
+
+function formatHeading(value: string, todayValue: string): string {
+  const date = parseDateValue(value)
+  return value.slice(0, 4) === todayValue.slice(0, 4)
+    ? headingFormatter.format(date)
+    : headingWithYearFormatter.format(date)
+}
+
+function MonthGrid({
+  monthCursor,
+  selectedValue,
+  todayValue,
+  onSelect,
+}: {
+  monthCursor: string
+  selectedValue: string
+  todayValue: string
+  onSelect: (value: string) => void
+}) {
+  const [year, month] = monthCursor.split("-").map(Number)
+  const first = new Date(year, month - 1, 1)
+  const startOffset = first.getDay()
+  const daysInMonth = new Date(year, month, 0).getDate()
+  const cellCount = Math.ceil((startOffset + daysInMonth) / 7) * 7
+  const cells = Array.from({ length: cellCount }, (_, index) => {
+    const dayNumber = index - startOffset + 1
+
+    if (dayNumber < 1 || dayNumber > daysInMonth) {
+      return null
+    }
+
+    const date = new Date(year, month - 1, dayNumber)
+
+    return {
+      date,
+      value: toDateValue(date),
+    }
+  })
+
+  return (
+    <div className="grid grid-cols-7 justify-items-center gap-y-1">
+      {cells.map((cell, index) => {
+        if (!cell) {
+          return <span key={`blank-${index}`} className="size-7" aria-hidden="true" />
+        }
+
+        const isToday = cell.value === todayValue
+        const isFuture = cell.value > todayValue
+        const isSelected = cell.value === selectedValue
+
+        return (
+          <Button
+            key={cell.value}
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            disabled={isFuture}
+            aria-label={`${fullDateFormatter.format(cell.date)}${isToday ? " (today)" : ""}`}
+            aria-pressed={isSelected}
+            aria-current={isToday ? "date" : undefined}
+            onClick={() => onSelect(cell.value)}
+            className={cn(
+              "tabular-nums",
+              isFuture
+                ? "text-foreground/[0.22] disabled:opacity-100"
+                : isToday
+                  ? "bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+                  : isSelected && "bg-muted"
+            )}
+          >
+            {cell.date.getDate()}
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+function CalendarPicker({ variant }: { variant: "sidebar" | "content" }) {
+  const { date, setDate } = useDaySelection()
+  const { timeZone } = useTimeZone()
+  const todayValue = todayInTimeZone(timeZone)
+  const selectedValue = date ?? todayValue
+  const [open, setOpen] = useState(false)
+  const [monthCursor, setMonthCursor] = useState(() => startOfMonthValue(selectedValue))
+  const selectedDate = parseDateValue(selectedValue)
+  const currentMonth = startOfMonthValue(todayValue)
+  const side = variant === "sidebar" ? "right" : "bottom"
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen)
+        if (nextOpen) setMonthCursor(startOfMonthValue(selectedValue))
+      }}
+    >
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            className={cn(
+              variant === "sidebar"
+                ? "size-32 flex-col items-start justify-between gap-1 rounded-2xl p-3 text-left font-heading"
+                : "h-10 gap-2 rounded-full px-3 font-heading font-medium"
+            )}
+            aria-label={`Open calendar, ${fullDateFormatter.format(selectedDate)}`}
+          />
+        }
+      >
+        {variant === "sidebar" ? (
+          <>
+            <span className="flex w-full items-center justify-between gap-1 text-xs leading-none font-medium tracking-wide text-muted-foreground uppercase">
+              {monthShortFormatter.format(selectedDate)}
+              <CalendarDays aria-hidden="true" className="size-4" />
+            </span>
+            <span className="text-4xl leading-none font-semibold tracking-[-0.36px] tabular-nums">
+              {selectedDate.getDate()}
+            </span>
+            <span className="text-xs leading-none text-muted-foreground tabular-nums">
+              {selectedDate.getFullYear()}
+            </span>
+          </>
+        ) : (
+          <>
+            <CalendarDays aria-hidden="true" />
+            {formatHeading(selectedValue, todayValue)}
+          </>
+        )}
+      </PopoverTrigger>
+      <PopoverContent side={side} align="start" sideOffset={8}>
+        <div className="flex items-center justify-between gap-2">
+          <PopoverTitle>{monthYearFormatter.format(parseDateValue(monthCursor))}</PopoverTitle>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Previous month"
+              onClick={() => setMonthCursor((current) => shiftMonth(current, -1))}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Next month"
+              disabled={monthCursor >= currentMonth}
+              onClick={() => setMonthCursor((current) => shiftMonth(current, 1))}
+            >
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+        <div
+          className="grid grid-cols-7 justify-items-center text-center text-xs text-muted-foreground"
+          aria-hidden="true"
+        >
+          {weekdays.map((weekday, index) => (
+            <span key={`${weekday}-${index}`}>{weekday}</span>
+          ))}
+        </div>
+        <MonthGrid
+          monthCursor={monthCursor}
+          selectedValue={selectedValue}
+          todayValue={todayValue}
+          onSelect={(value) => {
+            setDate(value)
+            setOpen(false)
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export function CalendarSidebar() {
+  return (
+    <aside className="hidden w-40 shrink-0 flex-col items-center gap-2 border-r border-border bg-background p-3 lg:flex">
+      <CalendarPicker variant="sidebar" />
+    </aside>
+  )
+}
+
+export function CalendarContentTrigger() {
+  return <CalendarPicker variant="content" />
+}

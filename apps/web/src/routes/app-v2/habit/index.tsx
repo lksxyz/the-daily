@@ -38,7 +38,7 @@ import {
 import { useDaySelection } from "@/lib/day-selection"
 import { formatSchedule, repeatSummary, streakLabel, weekdayOptions } from "@/lib/habit"
 
-export const Route = createFileRoute("/app/habit/")({
+export const Route = createFileRoute("/app-v2/habit/")({
   component: HabitPage,
 })
 
@@ -87,6 +87,7 @@ function InlineField({
     return () => {
       active = false
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- placeholder changes the mirror text
   }, [value, placeholder])
 
   return (
@@ -334,7 +335,7 @@ function HabitPage() {
                     <FramePanel key={habit.id}>
                       <div className="flex items-center gap-3">
                         <Link
-                          to="/app/habit/$habitId"
+                          to="/app-v2/habit/$habitId"
                           params={{ habitId: habit.id }}
                           aria-label={`Open ${habit.name}`}
                           className="absolute inset-0 z-0 transition-colors hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -434,7 +435,7 @@ function HabitPage() {
                       <FramePanel key={habit.id}>
                         <div className="flex items-center gap-3">
                           <Link
-                            to="/app/habit/$habitId"
+                            to="/app-v2/habit/$habitId"
                             params={{ habitId: habit.id }}
                             aria-label={`Open ${habit.name}`}
                             className="absolute inset-0 z-0 transition-colors hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"

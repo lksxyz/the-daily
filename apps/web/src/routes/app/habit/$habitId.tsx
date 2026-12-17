@@ -265,7 +265,7 @@ function HabitDetailPage() {
 
   function toggleDraftDay(value: number) {
     setDraftDays((current) =>
-      current.includes(value) ? current.filter((day) => day !== value) : [...current, value]
+      current.includes(value) ? current.filter((weekday) => weekday !== value) : [...current, value]
     )
   }
 
