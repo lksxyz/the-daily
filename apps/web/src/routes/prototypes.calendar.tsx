@@ -5,6 +5,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { V2AnnouncementBar } from "@/components/v2-announcement-bar"
 
 export const Route = createFileRoute("/prototypes/calendar")({
   component: CalendarPrototype,
@@ -230,11 +231,14 @@ function JournalBody({
 
   if (sidebar) {
     return (
-      <div className="flex min-h-svh w-full bg-muted/30">
-        {sidebar}
-        <div className="flex min-h-svh min-w-0 flex-1 justify-center">
-          <div className="flex min-h-svh w-full max-w-screen-sm flex-col bg-background">
-            {content}
+      <div className="flex min-h-svh w-full flex-col bg-muted/30">
+        <V2AnnouncementBar />
+        <div className="flex min-h-0 flex-1">
+          {sidebar}
+          <div className="flex min-h-0 min-w-0 flex-1 justify-center">
+            <div className="flex min-h-0 w-full max-w-screen-sm flex-1 flex-col bg-background">
+              {content}
+            </div>
           </div>
         </div>
       </div>
@@ -242,8 +246,9 @@ function JournalBody({
   }
 
   return (
-    <div className="min-h-svh bg-muted/30">
-      <div className="mx-auto flex min-h-svh w-full max-w-screen-sm flex-col bg-background">
+    <div className="flex min-h-svh flex-col bg-muted/30">
+      <V2AnnouncementBar />
+      <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col bg-background">
         {content}
       </div>
     </div>

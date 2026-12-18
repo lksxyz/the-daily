@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { CalendarPlus, Check, Play } from "lucide-react"
 import { Fragment, useEffect, useState, type ReactNode } from "react"
 import { cn } from "cn"
@@ -249,7 +249,6 @@ function TimelinePage() {
   }
 
   const summary = summarizeDay(day, now)
-  const isEmpty = summary.total === 0
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-5">
@@ -454,17 +453,6 @@ function TimelinePage() {
           ))}
         </div>
       </section>
-
-      {isEmpty && !day.isPast ? (
-        <Button
-          nativeButton={false}
-          render={<Link to="/app-v2/todo" />}
-          size="sm"
-          className="self-start"
-        >
-          Add a todo
-        </Button>
-      ) : null}
 
       {summary.total > 0 ? (
         <footer className="text-xs text-foreground/[0.5216] tabular-nums">

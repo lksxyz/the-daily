@@ -4,12 +4,14 @@ import { CalendarDays, ListTodo, Repeat2, type LucideIcon } from "lucide-react"
 import { Badge } from "@/components/reui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { V2AnnouncementBar } from "@/components/v2-announcement-bar"
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
 })
 
-const primaryButtonClass = "h-12 rounded-full px-7 text-base font-semibold"
+const primaryButtonClass =
+  "h-12 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground hover:bg-primary/90"
 const secondaryButtonClass =
   "h-12 rounded-full border-primary/30 px-6 text-base text-primary hover:bg-primary/10 hover:text-primary"
 
@@ -99,7 +101,9 @@ function DayTimeline() {
 
 function LandingPage() {
   return (
-    <div className="page-enter landing-blue flex min-h-svh flex-col bg-background text-foreground">
+    <>
+      <V2AnnouncementBar />
+      <div className="page-enter landing-blue flex min-h-svh flex-col bg-background text-foreground">
       <header className="border-b border-border/60">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-4">
           <span className="flex items-center gap-2">
@@ -230,6 +234,7 @@ function LandingPage() {
           <span>Todos, habits, and events for one day.</span>
         </div>
       </footer>
-    </div>
+      </div>
+    </>
   )
 }

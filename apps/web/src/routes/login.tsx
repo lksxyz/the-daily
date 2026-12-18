@@ -20,6 +20,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { V2AnnouncementBar } from "@/components/v2-announcement-bar"
 import { authClient } from "@/lib/auth-client"
 import { getTurnstileToken } from "@/lib/turnstile"
 
@@ -111,6 +112,7 @@ function LoginPage() {
 
   return (
     <main className="flex min-h-svh flex-col bg-muted/30">
+      <V2AnnouncementBar />
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-4">
         <Link className="flex items-center gap-2 text-sm font-semibold tracking-tight" to="/">
           <img

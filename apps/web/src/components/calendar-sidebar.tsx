@@ -4,10 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   House,
-  ListTodo,
   LogOut,
   Moon,
-  Repeat2,
   Sun,
 } from "lucide-react"
 import { useState } from "react"
@@ -170,33 +168,6 @@ function AppActions({ side }: { side: "right" | "bottom" }) {
         </AlertDialogContent>
       </AlertDialog>
     </>
-  )
-}
-
-const sidebarMenu = [
-  { to: "/app-v2/todo", label: "Todo", description: "Tasks for today", icon: ListTodo },
-  { to: "/app-v2/habit", label: "Habit", description: "Daily check-offs", icon: Repeat2 },
-  { to: "/app-v2/event", label: "Event", description: "Plans on calendar", icon: CalendarDays },
-] as const
-
-function SidebarMenu() {
-  return (
-    <nav aria-label="Sections" className="flex w-full flex-col gap-2">
-      {sidebarMenu.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          activeProps={{ className: "border-foreground/15 bg-muted", "aria-current": "page" }}
-          className="flex h-16 w-full flex-col items-start justify-center gap-0.5 rounded-2xl border border-border bg-transparent px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <span className="flex items-center gap-1.5">
-            <item.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-sm leading-none font-semibold text-foreground">{item.label}</span>
-          </span>
-          <span className="text-xs leading-tight text-muted-foreground">{item.description}</span>
-        </Link>
-      ))}
-    </nav>
   )
 }
 
@@ -382,7 +353,6 @@ export function CalendarSidebar() {
     <aside className="hidden w-40 shrink-0 flex-col items-center gap-3 overflow-y-auto border-r border-border bg-background p-3 lg:flex">
       <AppActions side="right" />
       <CalendarPicker variant="sidebar" />
-      <SidebarMenu />
     </aside>
   )
 }

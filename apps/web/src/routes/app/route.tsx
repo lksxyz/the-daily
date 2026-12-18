@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 
 import { BottomNav } from "@/components/bottom-nav"
 import { DayPicker } from "@/components/day-picker"
+import { V2AnnouncementBar } from "@/components/v2-announcement-bar"
 import { WeekStrip } from "@/components/week-strip"
 import { authClient } from "@/lib/auth-client"
 import { DaySelectionProvider } from "@/lib/day-selection"
@@ -28,9 +29,10 @@ function AppLayout() {
     <TimeZoneProvider>
       <DaySelectionProvider>
         <PomodoroProvider>
-          <div className="min-h-svh bg-muted/30">
-            <div className="mx-auto flex min-h-svh w-full max-w-screen-sm flex-col bg-background">
-              <div className="flex h-dvh flex-col overflow-hidden">
+          <div className="flex h-dvh flex-col bg-muted/30">
+            <V2AnnouncementBar />
+            <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col bg-background">
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 {pathname === "/app/event" ? null : (
                   <header className="z-30 flex shrink-0 items-center gap-2 border-b border-border bg-background p-3">
                     <DayPicker />
